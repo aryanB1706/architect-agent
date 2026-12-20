@@ -1,0 +1,313 @@
+# Rkitect AI
+
+Agentic AI architectural design review system. Rkitect AI accepts a structured JSON geometry plan and design brief, runs deterministic geometry analysis, coordinates five specialist review agents (circulation, daylight, privacy, furniture clearances, adjacency), detects uncertainty and contradictions, resolves cross-agent conflicts, pauses for human approval on major recommendations, and produces an evidence-grounded report with persistent state and execution traces.
+
+**Status:** architecture scaffold. The settings layer, health endpoint, tooling, deployment skeleton, and module boundaries exist. Pipeline modules are docstring stubs and are not implemented yet.
+
+## Scope
+
+In scope:
+
+- Structured JSON plan input: rooms, walls, doors, windows, furniture, constraints, adjacency requirements, and a design brief.
+- Deterministic geometry metrics converted into ID-addressable evidence records.
+- Structured brief extraction using Groq with a Llama model.
+- Uncertainty and contradiction detection.
+- Five specialist review agents coordinated through LangGraph.
+- Conflict detection and evidence-weighted conflict resolution.
+- Human approval gates for major recommendations.
+- PostgreSQL persistence, run IDs, and execution traces.
+- HTTPS API deployment.
+
+Out of scope for now:
+
+- Frontend or UI.
+- Computer vision, image parsing, or plan raster analysis.
+- Certified code-compliance review or structural/MEP engineering.
+- Full daylight simulation. Daylight checks are explicit proxies.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[POST /api/v1/reviews<br/>JSON geometry + brief] --> B[Ingest and validate<br/>Pydantic v2, plan hash, run_id]
+    B --> C[Brief extraction<br/>LLM structured output]
+    B --> D[Deterministic geometry analysis<br/>Shapely metrics]
+    D --> E[Evidence store<br/>ID-addressable records]
+    C --> F[Uncertainty and contradiction detection]
+    E --> F
+    F --> G{Specialist fan-out}
+    G --> H1[Circulation]
+    G --> H2[Daylight]
+    G --> H3[Privacy]
+    G --> H4[Furniture clearances]
+    G --> H5[Adjacency]
+    H1 --> I[Coordinator<br/>normalize, dedupe, ground]
+    H2 --> I
+    H3 --> I
+    H4 --> I
+    H5 --> I
+    I --> J[Conflict detector and resolver]
+    J --> K{Major recommendations?}
+    K -- yes --> L[Human approval interrupt]
+    L --> M[Apply decisions]
+    K -- no --> N[Final report]
+    M --> N
+    N --> O[(PostgreSQL<br/>run state, report, traces, approvals)]
+```
+
+### Architectural decisions
+
+| Decision | Rationale | Consequence |
+|---|---|---|
+| Deterministic geometry kernel emits `Evidence`; LLM agents only reason over and cite it | Prevents hallucinated dimensions and makes analysis unit-testable | Agents cannot invent metrics; unsupported claims are rejected or quarantined |
+| Evidence grounding is a mandatory gate | A finding without valid evidence must not reach approval or the final report | Grounding validator runs during coordination before conflict resolution |
+| LangGraph state machine with PostgreSQL checkpointer | Explicit fan-out, retries, interrupts, and crash-safe resume | `run_id` is the LangGraph `thread_id`; nodes must be idempotent |
+| Two persistence planes | App tables serve API and audit queries; LangGraph checkpoint tables hold in-flight graph state | Avoid duplicating graph state in application tables |
+| Uncertainty and contradictions are first-class records | Ambiguous briefs and conflicting constraints are expected in design review | They feed specialist agents and appear in the final report |
+| Coordinator and conflict resolver are separate from specialists | Specialists must not silently override each other | Cross-agent conflicts are explicit, evidence-weighted, and auditable |
+| Human approval uses `interrupt()` plus an approval API | High-impact recommendations need explicit sign-off | Runs pause with `awaiting_approval`; decisions are stored as events |
+| All Groq calls go through one gateway | Centralizes structured output, retries, timeouts, token accounting, and tracing | Easy to fake in tests and swap models |
+| Async run lifecycle behind a runner boundary | API requests stay fast and runs survive process restarts via checkpoints | In-process runner now; durable queue for multi-instance production later |
+| Container plus Caddy plus managed PostgreSQL | Automatic TLS and no direct public API exposure | API is only reachable through the HTTPS reverse proxy |
+
+### Pipeline stages
+
+1. **Ingest and validate** - Validate the JSON plan with Pydantic v2, enforce `MAX_PLAN_BYTES`, reject unsupported schema versions, compute `plan_hash`, create the `review_runs` row, and use `run_id` as the graph thread ID.
+2. **Brief extraction** - The LLM returns a structured brief with goals, constraints, preferences, assumptions, and source references. Extraction failure falls back to deterministic parsing and records an uncertainty.
+3. **Geometry analysis** - Shapely computes room areas, wall lengths, opening widths, window-to-floor ratios, room depth, clearances, adjacency graphs, door access, and line-of-sight proxies. Outputs become `Evidence` records.
+4. **Uncertainty and contradiction detection** - Deterministic checks catch missing north angle, missing dimensions, unresolved room references, and unsatisfiable constraints. Semantic checks compare brief claims against constraints and geometry. Each item carries source references.
+5. **Specialist fan-out** - LangGraph `Send` dispatches five agents with scoped evidence, the structured brief, and relevant uncertainties. Each returns Pydantic-validated findings with evidence IDs.
+6. **Coordination** - The coordinator validates grounding, normalizes, deduplicates, and detects cross-agent conflicts.
+7. **Conflict resolution** - Deterministic policy is applied first; LLM arbitration is used only for tradeoff synthesis. Resolutions include rationale, alternatives, evidence, and an approval flag.
+8. **Human approval** - High and critical recommendations trigger an interrupt. The approval payload lists pending findings, evidence summaries, and alternatives. Decisions are `approve`, `reject`, or `modify`.
+9. **Final report** - Summary, findings by severity, unresolved uncertainties and contradictions, tradeoffs, approval audit, evidence appendix, and trace reference.
+
+### Specialist agents
+
+| Agent | Evidence inputs | Example checks | Output |
+|---|---|---|---|
+| Circulation | Door and opening widths, room access graph, route widths, corridor clearances | Narrow routes, dead ends, blocked entry-to-room paths | Circulation findings and recommendations |
+| Daylight | Window areas, orientation, window-to-floor ratios, room depth, obstruction proxies | Insufficient window-to-floor ratio, deep rooms, poor orientation | Daylight findings labeled as proxy-based |
+| Privacy | Door and window relationships, private-room adjacency, sightline proxies | Bedroom opening directly onto living room, exposed windows | Privacy findings and recommendations |
+| Furniture clearances | Furniture footprints, required clearances, door swings, room polygons | Footprint outside room, clearance below requirement, swing conflict | Clearance findings and layout fixes |
+| Adjacency | Adjacency requirements, shared walls, room distances, access graph | Missing required adjacency, prohibited direct access, excessive distance | Adjacency findings and recommendations |
+
+### Evidence contract
+
+Every evidence record is immutable and ID-addressable:
+
+```json
+{
+  "id": "EV-DAYLIGHT-003",
+  "category": "daylight",
+  "subject_ids": ["room-living", "win-living-south"],
+  "metric": "window_to_floor_area_ratio",
+  "value": 0.13,
+  "unit": "ratio",
+  "method": "sum(window_area) / room_floor_area",
+  "provenance": {
+    "schema_version": "1.0",
+    "plan_hash": "sha256:...",
+    "engine": "app.geometry.metrics@0.1.0"
+  },
+  "limitations": ["Proxy only; does not model external obstruction or sky exposure."]
+}
+```
+
+Grounding rules:
+
+- Every finding must cite at least `GROUNDING_MIN_EVIDENCE` existing evidence IDs.
+- Cited evidence must exist and match the finding category.
+- Measurements in claims must be traceable to cited evidence values.
+- Unsupported findings receive `grounding_status = "unsupported"` and are excluded from approved recommendations and surfaced as limitations.
+- Evidence IDs are deterministic within a plan hash and are never reused across runs.
+
+### Planned data model
+
+Application tables:
+
+| Table | Purpose | Key fields |
+|---|---|---|
+| `review_runs` | Run index and queryable status | `id` UUID PK, `status`, `schema_version`, `plan_hash`, `plan_json`, `brief_json`, `report_json`, `error_json`, timestamps, `version` |
+| `run_events` | Append-only execution trace | `id`, `run_id`, `seq`, `node`, `agent`, `event_type`, `status`, `started_at`, `ended_at`, `latency_ms`, `model`, `prompt_tokens`, `completion_tokens`, `payload_json`, `error_json` |
+| `approval_requests` | Pending human decisions | `id`, `run_id`, `finding_id`, `status`, `payload_json`, `expires_at` |
+| `approval_decisions` | Human audit trail | `id`, `request_id`, `decision`, `comment`, `decided_by`, `decided_at` |
+
+LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `PostgresSaver`. Run statuses are `queued`, `running`, `awaiting_approval`, `completed`, `failed`, `cancelled`, and `expired`.
+
+### Run lifecycle
+
+- `POST /api/v1/reviews` validates the plan, inserts a `queued` run, starts the runner, and returns `202` with `run_id`.
+- The runner transitions the run to `running` and invokes the graph with `thread_id = run_id`.
+- When approval is required, the graph interrupts and the run becomes `awaiting_approval`.
+- `POST /api/v1/reviews/{run_id}/approvals` validates state, stores decisions, resumes the graph with `Command(resume=...)`, and returns the updated status.
+- On completion, the report is stored and the run becomes `completed`.
+- Run state transitions use row locking or optimistic version checks so concurrent approvals cannot double-resume a run.
+
+### Error handling and traces
+
+- Transient Groq and database errors use exponential backoff with `tenacity`.
+- Structured output validation failures get one repair attempt with the schema error, then the agent fails explicitly.
+- Specialist failures are isolated: the error is recorded in `agent_errors`, the run continues with a partial report, and `degraded` is set. Failures are never silent.
+- Every graph node emits started, completed, or failed trace events with timing and token usage.
+- Run-level failures set status `failed`, persist `error_json`, and preserve traces.
+- LangGraph checkpoints allow resume after crashes and approvals. Nodes must tolerate retries.
+- Logs are structured JSON via `structlog`; secrets and raw plan payloads are not logged by default.
+
+### Planned API surface
+
+| Method | Path | Purpose | Status |
+|---|---|---|---|
+| `GET` | `/health` | Liveness check | Implemented |
+| `GET` | `/ready` | Readiness including database connectivity | Planned |
+| `POST` | `/api/v1/reviews` | Submit plan and create a review run | Planned |
+| `GET` | `/api/v1/reviews/{run_id}` | Run status and summary | Planned |
+| `GET` | `/api/v1/reviews/{run_id}/report` | Final or partial report | Planned |
+| `GET` | `/api/v1/reviews/{run_id}/trace` | Ordered execution events | Planned |
+| `GET` | `/api/v1/reviews/{run_id}/approvals` | Pending and decided approvals | Planned |
+| `POST` | `/api/v1/reviews/{run_id}/approvals` | Submit approval decisions and resume | Planned |
+| `POST` | `/api/v1/reviews/{run_id}/cancel` | Cancel a non-terminal run | Planned |
+
+Business endpoints require the `X-API-Key` header. Error responses use `{ "error": { "code", "message", "details", "run_id" } }`.
+
+### Input example
+
+A full fixture is at `tests/fixtures/sample_plan.json`. Abbreviated shape:
+
+```json
+{
+  "schema_version": "1.0",
+  "project": { "id": "demo-apartment", "name": "Two-bedroom apartment", "units": "mm", "north_angle_deg": 0 },
+  "brief": { "text": "Bright living area; kitchen open to living; private primary bedroom.", "goals": [] },
+  "levels": [
+    {
+      "id": "L1",
+      "elevation_mm": 0,
+      "rooms": [{ "id": "room-living", "name": "Living", "type": "living", "polygon": [[0, 0], [5000, 0], [5000, 4200], [0, 4200]] }],
+      "walls": [{ "id": "wall-living-south", "start": [0, 0], "end": [5000, 0], "thickness_mm": 200, "type": "exterior" }],
+      "doors": [{ "id": "door-entry", "type": "entry", "wall_id": "wall-living-south", "position": [600, 0], "width_mm": 1000, "connects": ["exterior", "room-living"] }],
+      "windows": [{ "id": "win-living-south", "room_id": "room-living", "wall_id": "wall-living-south", "position": [2800, 0], "width_mm": 1800, "orientation_deg": 180 }],
+      "furniture": [{ "id": "furn-sofa", "room_id": "room-living", "type": "sofa", "footprint": [[800, 200], [3000, 200], [3000, 1100], [800, 1100]], "required_clearance_mm": 600 }]
+    }
+  ],
+  "constraints": [],
+  "adjacency_requirements": [],
+  "metadata": {}
+}
+```
+
+All coordinates and lengths are in millimetres. Room and furniture polygons are closed rings of `[x, y]` pairs without repeating the first point.
+
+## Project layout
+
+```text
+.
+├── app/
+│   ├── main.py                      # FastAPI app factory and /health (implemented)
+│   ├── worker.py                    # Future durable worker entry point
+│   ├── api/v1/                      # FastAPI routers: reviews, approvals, traces
+│   ├── core/                        # Settings (implemented), logging, errors, security
+│   ├── schemas/                     # Pydantic v2: plan, brief, evidence, findings, review, trace
+│   ├── geometry/                    # Deterministic metrics and evidence builder
+│   ├── agents/                      # LLM gateway, brief extraction, uncertainty, coordinator, resolver
+│   │   ├── specialists/             # circulation, daylight, privacy, furniture_clearances, adjacency
+│   │   └── prompts/                 # Versioned prompt templates
+│   ├── orchestration/               # LangGraph state, graph, nodes, routing, checkpointer
+│   ├── db/                          # SQLAlchemy base (implemented), session, models, repositories
+│   ├── services/                    # Review, approval, trace, grounding, runner services
+│   └── observability/               # Trace events and structured telemetry
+├── alembic/                         # Migration environment and versions
+├── deploy/                          # Dockerfile and Caddy HTTPS configuration
+├── scripts/                         # Verification helpers
+├── tests/
+│   ├── fixtures/sample_plan.json    # Structured geometry fixture
+│   ├── unit/                        # Geometry, grounding, schema, routing tests
+│   └── integration/                 # API, graph, and PostgreSQL tests
+├── .env.example
+├── AGENTS.md
+├── docker-compose.yml
+├── pyproject.toml
+├── requirements.txt
+└── requirements-dev.txt
+```
+
+## Local development
+
+PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+uvicorn app.main:app --reload
+```
+
+Bash:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements-dev.txt
+cp .env.example .env
+uvicorn app.main:app --reload
+```
+
+Start PostgreSQL with Docker and run migrations:
+
+```powershell
+docker compose up -d db
+alembic upgrade head
+```
+
+Verification commands:
+
+```powershell
+ruff check .
+ruff format --check .
+mypy app
+pytest -m "not integration and not live"
+```
+
+`requirements.txt` contains pinned runtime dependencies. `requirements-dev.txt` adds test, lint, and type-check tooling. Versions were pinned from current PyPI releases at scaffold time; regenerate a lock file before production release.
+
+## Deployment (HTTPS)
+
+The deployment skeleton uses Docker Compose with PostgreSQL, the FastAPI container, and Caddy for automatic TLS.
+
+1. Provision a host with a public DNS record pointing to it and open ports 80 and 443.
+2. Copy `.env.example` to `.env` and set at least `DOMAIN`, `APP_ENV=production`, `API_KEY`, `GROQ_API_KEY`, `POSTGRES_PASSWORD`, and `ALLOWED_HOSTS`.
+3. Build and start services: `docker compose up -d --build`.
+4. Apply migrations before serving production traffic: `docker compose run --rm api alembic upgrade head`.
+5. Verify `https://$DOMAIN/health`.
+
+Production notes:
+
+- Caddy obtains and renews certificates automatically for `DOMAIN`.
+- The API port is not published directly; only Caddy exposes ports 80 and 443.
+- Use a managed PostgreSQL service or a backed-up volume; set least-privilege database credentials.
+- Run one API instance while the runner is in-process. Horizontal scaling requires the durable queue runner so two instances cannot execute the same run.
+- Health and readiness checks, log shipping, trace retention jobs, and backups are required before production use.
+
+## Testing strategy
+
+- **Unit tests:** geometry metrics, evidence generation, grounding validation, schema validation, routing, prompt output contracts.
+- **Integration tests:** API endpoints and LangGraph flow against PostgreSQL with a fake LLM; marked `integration`.
+- **Live tests:** small Groq smoke tests; marked `live` and never run by default.
+- **Fixtures:** `tests/fixtures/sample_plan.json` exercises rooms, openings, furniture, constraints, adjacency requirements, and an intentional brief-versus-plan contradiction.
+
+No default test run should require network access or a Groq API key.
+
+## Roadmap
+
+1. Pydantic plan, brief, evidence, finding, and report schemas.
+2. Deterministic geometry metrics and evidence builder with unit tests.
+3. Groq gateway, brief extraction, and uncertainty/contradiction detection.
+4. Five specialist agents and grounding validator.
+5. Coordinator, conflict detection, and conflict resolution.
+6. LangGraph graph, PostgreSQL checkpointer, and human approval interrupt.
+7. ORM models, Alembic migration, services, API endpoints, and trace persistence.
+8. Production hardening: durable queue runner, rate limits, retention jobs, observability, deployment runbook.
+9. Evaluation fixtures and regression suite for review quality.

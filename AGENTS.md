@@ -1,0 +1,195 @@
+# AGENTS.md
+
+Instructions for coding agents and contributors working on Rkitect AI.
+
+## Purpose
+
+Rkitect AI is a production-minded agentic architectural design review system. Input is structured JSON geometry plus a design brief. Output is an evidence-grounded review report with persistent run state, execution traces, and human approval for major recommendations.
+
+## Non-negotiables
+
+- Use Python 3.11+ features and full type annotations.
+- Use Pydantic v2 at all external boundaries: API requests, LLM structured outputs, and persisted JSON.
+- Do not build a frontend or a computer vision/image parsing pipeline. Input is structured JSON geometry only.
+- Deterministic geometry code in `app/geometry/` must not import or call LLMs.
+- Agents must never compute or invent measurements. They reason over evidence and cite evidence IDs.
+- Every finding must cite at least `GROUNDING_MIN_EVIDENCE` valid evidence IDs. The grounding validator is mandatory.
+- High and critical recommendations require human approval. Never auto-approve them.
+- All LLM calls go through `app/agents/llm.py`. Do not call Groq or LangChain chat models from other modules.
+- Persist run state, approvals, and execution traces. `run_id` is the LangGraph `thread_id`.
+- Graph nodes and service operations must be safe to retry and resume.
+- No secrets in code, logs, prompts, fixtures, or commits. Never log API keys or raw plan payloads by default.
+- Do not create tables automatically in production. Use Alembic migrations.
+- Do not add features outside the requested task. Keep changes scoped.
+
+## Architecture boundaries
+
+| Layer | May import | Must not import or do |
+|---|---|---|
+| `app/schemas` | Pydantic, standard library | DB, LLM, FastAPI, geometry libraries |
+| `app/geometry` | Shapely, schemas, standard library | LLM, DB, FastAPI |
+| `app/agents` | Schemas, evidence models, `app/agents/llm.py` | DB sessions, FastAPI request objects, raw SQL |
+| `app/orchestration` | Agents, services, schemas, LangGraph | Raw SQL, direct Groq calls |
+| `app/services` | Orchestration, repositories, schemas | FastAPI `Request`/`Response`, direct LLM calls |
+| `app/api` | Services, schemas, core dependencies | Direct DB queries, direct LLM calls |
+| `app/db` | SQLAlchemy, Alembic, schemas | FastAPI, LLM, agent logic |
+| `app/observability` | structlog, schemas, standard library | Domain decisions |
+
+Dependency direction is one-way: `api -> services -> orchestration -> agents -> schemas` and `services -> db`. Do not create cycles.
+
+## Coding rules
+
+- Prefer async for I/O: FastAPI handlers, database sessions, and LLM calls. CPU-bound geometry may be synchronous.
+- Use `structlog` for logs. Do not use `print`.
+- Raise explicit domain errors from `app/core/errors.py`; map them to consistent API errors.
+- Use `tenacity` for transient network/database retries. Do not blindly retry validation failures.
+- Validate LLM output with Pydantic. Allow one repair attempt with the validation error, then fail the agent explicitly.
+- Use SQLAlchemy 2.0 style: `Mapped`, `mapped_column`, `select()`.
+- Use timezone-aware UTC timestamps and JSONB for flexible payloads.
+- No mutable module-level state except the cached settings object.
+- Keep functions small and pure where possible. Geometry and grounding logic must be unit-testable without a database or network.
+- Add docstrings for public modules, classes, and functions. Add inline comments only where logic is non-obvious.
+- Follow `ruff` formatting and lint rules. `mypy app` must pass in strict mode.
+- Tests use arrange/act/assert, deterministic fixtures, and fake LLM clients. No network calls by default.
+- Mark tests requiring PostgreSQL with `@pytest.mark.integration` and tests calling Groq with `@pytest.mark.live`.
+
+## Evidence and agent rules
+
+- Evidence IDs are deterministic within a plan hash and unique across runs. Never reuse an ID from another run.
+- Evidence includes `id`, `category`, `subject_ids`, `metric`, `value`, `unit`, `method`, `provenance`, and `limitations`.
+- Findings include `id`, `agent`, `category`, `severity`, `title`, `claim`, `evidence_ids`, `recommendation`, `confidence`, `requires_human_approval`, `assumptions`, and `grounding_status`.
+- Findings with missing, unknown, or category-mismatched evidence are marked `unsupported` and excluded from approved recommendations.
+- Contradictions must reference both sides: brief claim, constraint, or evidence IDs.
+- Uncertainty records distinguish missing data, ambiguous interpretation, and unverified assumptions.
+- Conflict resolution must state the tradeoff, the evidence used, and alternatives considered. No silent overrides.
+- Severity policy: critical and high require human approval; medium and low follow configuration.
+- Prompt changes require updating prompt version identifiers and affected fixture/contract tests.
+
+## LangGraph rules
+
+- State is a typed `TypedDict` or Pydantic model with explicit reducers. Do not put arbitrary objects or database sessions in state.
+- Nodes return partial state updates.
+- Use `Send` for specialist fan-out. Do not call specialist agents sequentially inside one node.
+- Human approval uses `interrupt()` and resumes with `Command(resume=...)`. Never busy-wait or poll inside a node.
+- Use `PostgresSaver` for checkpointing. `thread_id` must equal `run_id`.
+- Every node emits started, completed, or failed trace events with timing.
+- Node failures are recorded in state and traces. Specialist failure is isolated; run-level failure marks the run `failed`.
+- Graph construction belongs in `app/orchestration/graph.py`; conditional edges belong in `app/orchestration/routing.py`.
+- Nodes must be idempotent or guarded against duplicate side effects on resume.
+
+## Database rules
+
+- Use `app/db/base.py` as the declarative base with naming conventions.
+- UUID primary keys, timezone-aware timestamps, JSONB for structured payloads.
+- All schema changes require an Alembic migration. Never edit a migration that has been applied in a shared environment.
+- Review autogenerated migrations; do not rely on them blindly.
+- Repositories encapsulate queries. Services must not build SQL.
+- Use transactions for multi-step writes. Lock the run row or use a version check on state transitions.
+- Planned indexes: `run_events(run_id, seq)` and `review_runs(status, created_at)`.
+- LangGraph checkpoint tables are managed by `PostgresSaver` in the configured schema. Do not hand-edit them.
+
+## API rules
+
+- All business endpoints live under `/api/v1`.
+- Use Pydantic request and response models. Never return ORM objects.
+- `POST /api/v1/reviews` returns `202` with `run_id`. Long-running work happens in the runner, not the request handler.
+- Approval submission validates that the run is `awaiting_approval` and is idempotent for repeated identical decisions.
+- Error body shape: `{ "error": { "code", "message", "details", "run_id" } }`.
+- Require `X-API-Key` on business endpoints. Keep `/health` public.
+- Enforce `MAX_PLAN_BYTES` and reject unsupported schema versions with `422`.
+- Disable OpenAPI docs in production.
+
+## Security rules
+
+- Secrets come from environment variables only. `.env` is ignored by git.
+- Redact API keys and tokens from logs and traces.
+- Do not log raw prompts or full plan payloads unless debug logging is explicitly enabled and redaction is applied.
+- Validate all input with Pydantic. No `eval`, no dynamic imports from input, no user-controlled file paths.
+- Restrict hosts and CORS by default. CORS is empty unless explicitly configured.
+- Terminate HTTPS at Caddy. Do not publish the API container port directly in production.
+- Dependency changes must pass the full verification suite.
+
+## Commands
+
+PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+
+ruff check .
+ruff format --check .
+mypy app
+pytest
+pytest -m "not integration and not live"
+pytest -m integration
+pytest -m live
+
+uvicorn app.main:app --reload
+alembic upgrade head
+alembic revision --autogenerate -m "message"
+
+docker compose up -d db
+docker compose up -d --build
+docker compose run --rm api alembic upgrade head
+```
+
+Bash:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements-dev.txt
+cp .env.example .env
+
+ruff check .
+ruff format --check .
+mypy app
+pytest -m "not integration and not live"
+
+uvicorn app.main:app --reload
+alembic upgrade head
+```
+
+`scripts/verify.ps1` and `scripts/verify.sh` run lint, format check, type check, and non-integration tests.
+
+## Verification before finishing
+
+1. Run `ruff check .`.
+2. Run `ruff format --check .`.
+3. Run `mypy app`.
+4. Run `pytest -m "not integration and not live"`. Run integration tests when PostgreSQL is available.
+5. If API routes changed, start the app and check `/health` and the affected endpoint.
+6. If graph behavior changed, run the fake-LLM graph test and verify interrupt/resume behavior.
+7. If the database layer changed, generate or update the Alembic migration and test upgrade/downgrade.
+8. Update `README.md` and this file when commands, contracts, or boundaries change.
+9. Confirm no `.env`, secrets, or generated artifacts are staged.
+
+## Definition of done
+
+- Feature implemented with typed interfaces and explicit error paths.
+- Unit tests cover core logic; integration tests cover API, persistence, and graph flow where applicable.
+- Finding-producing agents enforce evidence grounding.
+- Execution trace events emitted for new graph nodes and LLM calls.
+- Database changes include an Alembic migration.
+- API or schema changes documented in `README.md` and covered by tests.
+- Verification commands pass, except tests explicitly marked `integration` or `live` when their dependencies are unavailable.
+
+## Current scaffold status
+
+Implemented:
+
+- `app/core/config.py` settings.
+- `app/main.py` app factory and `GET /health`.
+- `app/api/v1/router.py` empty versioned router.
+- `app/db/base.py` declarative base.
+- Alembic environment, Dockerfile, Caddyfile, Compose file, tooling config.
+- `tests/fixtures/sample_plan.json` and a health smoke test.
+
+Not implemented (docstring stubs only):
+
+- Schemas, geometry metrics, evidence builder, LLM gateway, brief extraction, uncertainty detection, specialist agents, coordinator, conflict resolver, LangGraph graph, ORM models, repositories, services, API feature endpoints, trace persistence, auth, and migrations.
