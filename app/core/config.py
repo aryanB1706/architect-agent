@@ -1,9 +1,20 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
+
+PostgresSSLMode = Literal[
+    "disable",
+    "allow",
+    "prefer",
+    "require",
+    "verify-ca",
+    "verify-full",
+]
 
 
 class Settings(BaseSettings):
@@ -26,10 +37,16 @@ class Settings(BaseSettings):
     allowed_hosts: str = "localhost,127.0.0.1"
     cors_origins: str = ""
 
-    database_url: str = "postgresql+psycopg://rkitect:rkitect@localhost:5432/rkitect"
+    postgres_host: str = Field(default="localhost", min_length=1)
+    postgres_port: int = Field(default=5432, ge=1, le=65535)
+    postgres_user: str = Field(min_length=1)
+    postgres_password: SecretStr = Field(min_length=1)
+    postgres_db: str = Field(min_length=1)
+    postgres_sslmode: PostgresSSLMode | None = None
     db_echo: bool = False
-    db_pool_size: int = 5
-    db_max_overflow: int = 10
+    db_pool_size: int = Field(default=5, ge=1)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_pool_recycle_seconds: int = Field(default=1800, ge=-1)
     checkpoint_schema: str = "langgraph"
 
     groq_api_key: str = ""
@@ -47,6 +64,28 @@ class Settings(BaseSettings):
 
     trace_retention_days: int = 30
 
+    def _database_url(self, drivername: str) -> str:
+        query = {"sslmode": self.postgres_sslmode} if self.postgres_sslmode else {}
+        return URL.create(
+            drivername=drivername,
+            username=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+            query=query,
+        ).render_as_string(hide_password=False)
+
+    @property
+    def database_url(self) -> str:
+        """Return the SQLAlchemy async URL built from PostgreSQL environment variables."""
+        return self._database_url("postgresql+psycopg")
+
+    @property
+    def psycopg_dsn(self) -> str:
+        """Return a libpq-compatible DSN for the LangGraph Postgres checkpointer."""
+        return self._database_url("postgresql")
+
     @property
     def allowed_hosts_list(self) -> list[str]:
         return [host.strip() for host in self.allowed_hosts.split(",") if host.strip()]
@@ -62,11 +101,6 @@ class Settings(BaseSettings):
             for item in self.approval_required_severities.split(",")
             if item.strip()
         }
-
-    @property
-    def psycopg_dsn(self) -> str:
-        """Return a libpq-compatible DSN for the LangGraph Postgres checkpointer."""
-        return self.database_url.replace("postgresql+psycopg://", "postgresql://", 1)
 
 
 @lru_cache

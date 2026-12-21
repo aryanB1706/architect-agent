@@ -2,7 +2,7 @@
 
 Agentic AI architectural design review system. Rkitect AI accepts a structured JSON geometry plan and design brief, runs deterministic geometry analysis, coordinates five specialist review agents (circulation, daylight, privacy, furniture clearances, adjacency), detects uncertainty and contradictions, resolves cross-agent conflicts, pauses for human approval on major recommendations, and produces an evidence-grounded report with persistent state and execution traces.
 
-**Status:** architecture scaffold. The settings layer, health endpoint, tooling, deployment skeleton, and module boundaries exist. Pipeline modules are docstring stubs and are not implemented yet.
+**Status:** architecture scaffold with the PostgreSQL persistence layer implemented. Settings, health endpoint, SQLAlchemy 2.0 models, async sessions, transaction helpers, and the initial Alembic migration exist. Pipeline modules are docstring stubs and are not implemented yet.
 
 ## Scope
 
@@ -72,7 +72,7 @@ flowchart TD
 
 ### Pipeline stages
 
-1. **Ingest and validate** - Validate the JSON plan with Pydantic v2, enforce `MAX_PLAN_BYTES`, reject unsupported schema versions, compute `plan_hash`, create the `review_runs` row, and use `run_id` as the graph thread ID.
+1. **Ingest and validate** - Validate the JSON plan with Pydantic v2, enforce `MAX_PLAN_BYTES`, reject unsupported schema versions, compute `plan_hash`, create the `reviews` row, and use `run_id` as the graph thread ID.
 2. **Brief extraction** - The LLM returns a structured brief with goals, constraints, preferences, assumptions, and source references. Extraction failure falls back to deterministic parsing and records an uncertainty.
 3. **Geometry analysis** - Shapely computes room areas, wall lengths, opening widths, window-to-floor ratios, room depth, clearances, adjacency graphs, door access, and line-of-sight proxies. Outputs become `Evidence` records.
 4. **Uncertainty and contradiction detection** - Deterministic checks catch missing north angle, missing dimensions, unresolved room references, and unsatisfiable constraints. Semantic checks compare brief claims against constraints and geometry. Each item carries source references.
@@ -122,16 +122,31 @@ Grounding rules:
 - Unsupported findings receive `grounding_status = "unsupported"` and are excluded from approved recommendations and surfaced as limitations.
 - Evidence IDs are deterministic within a plan hash and are never reused across runs.
 
-### Planned data model
+### Data model (implemented)
 
-Application tables:
+ORM models live in `app/db/models.py` and use SQLAlchemy 2.0 typed mappings with UUID primary keys, timezone-aware timestamps, JSONB payloads, check constraints, and explicit indexes.
 
 | Table | Purpose | Key fields |
 |---|---|---|
-| `review_runs` | Run index and queryable status | `id` UUID PK, `status`, `schema_version`, `plan_hash`, `plan_json`, `brief_json`, `report_json`, `error_json`, timestamps, `version` |
-| `run_events` | Append-only execution trace | `id`, `run_id`, `seq`, `node`, `agent`, `event_type`, `status`, `started_at`, `ended_at`, `latency_ms`, `model`, `prompt_tokens`, `completion_tokens`, `payload_json`, `error_json` |
-| `approval_requests` | Pending human decisions | `id`, `run_id`, `finding_id`, `status`, `payload_json`, `expires_at` |
-| `approval_decisions` | Human audit trail | `id`, `request_id`, `decision`, `comment`, `decided_by`, `decided_at` |
+| `reviews` | Review run and queryable status | `id` UUID PK, `run_id` UUID unique, `status`, `original_brief`, `structured_brief` JSONB, `final_report` JSONB, `created_at`, `updated_at` |
+| `agent_findings` | Specialist findings | `id`, `review_id` FK, `agent_name`, `category`, `severity`, `confidence`, `evidence` JSONB, `assumptions` JSONB, `recommendation`, `created_at` |
+| `approval_decisions` | Human approval state per finding | `id`, `finding_id` FK unique, `decision` (`pending`/`accepted`/`rejected`), `decided_at` |
+| `agent_traces` | Agent execution trace events | `id`, `review_id` FK, `agent_name`, `step_name`, `tool_name`, `status`, `latency_ms`, `error_message`, `created_at` |
+
+Relationships and constraints:
+
+- `Review` has many `AgentFinding` and many `AgentTrace` rows; deleting a review cascades to findings and traces.
+- `AgentFinding` has one optional `ApprovalDecision`; deleting a finding cascades to its decision.
+- Status, severity, confidence, decision, trace status, and latency values are protected by check constraints.
+- Indexes cover `reviews(run_id)` unique, `reviews(status, created_at)`, finding lookup by review and agent/category, approval lookup by decision, and trace lookup by review with created time or agent name.
+
+Session and transaction management live in `app/db/session.py`:
+
+- `get_engine()` and `get_session_factory()` provide process-wide async SQLAlchemy resources with pool pre-ping and recycling.
+- `get_db()` is the FastAPI dependency; it commits on success and rolls back on exception.
+- `session_scope()` is the transactional context manager for services and background work.
+- `transaction(session)` starts a transaction, or a nested savepoint when a transaction is already active.
+- The FastAPI lifespan disposes the engine on shutdown.
 
 LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `PostgresSaver`. Run statuses are `queued`, `running`, `awaiting_approval`, `completed`, `failed`, `cancelled`, and `expired`.
 
@@ -255,12 +270,13 @@ cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
-Start PostgreSQL with Docker and run migrations:
+Ensure PostgreSQL is running, set the `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` values in `.env`, then run migrations:
 
 ```powershell
-docker compose up -d db
 alembic upgrade head
 ```
+
+The application builds the SQLAlchemy URL from those environment variables. Credentials are never stored in code. The Docker Compose service passes the same variables to the API container with `POSTGRES_HOST=db`.
 
 Verification commands:
 
@@ -294,7 +310,7 @@ Production notes:
 ## Testing strategy
 
 - **Unit tests:** geometry metrics, evidence generation, grounding validation, schema validation, routing, prompt output contracts.
-- **Integration tests:** API endpoints and LangGraph flow against PostgreSQL with a fake LLM; marked `integration`.
+- **Integration tests:** API endpoints, database models and transactions, and LangGraph flow against PostgreSQL with a fake LLM; marked `integration`.
 - **Live tests:** small Groq smoke tests; marked `live` and never run by default.
 - **Fixtures:** `tests/fixtures/sample_plan.json` exercises rooms, openings, furniture, constraints, adjacency requirements, and an intentional brief-versus-plan contradiction.
 
@@ -308,6 +324,6 @@ No default test run should require network access or a Groq API key.
 4. Five specialist agents and grounding validator.
 5. Coordinator, conflict detection, and conflict resolution.
 6. LangGraph graph, PostgreSQL checkpointer, and human approval interrupt.
-7. ORM models, Alembic migration, services, API endpoints, and trace persistence.
+7. Repositories, services, API endpoints, and trace persistence (ORM models and the initial Alembic migration are in place).
 8. Production hardening: durable queue runner, rate limits, retention jobs, observability, deployment runbook.
 9. Evaluation fixtures and regression suite for review quality.
