@@ -128,7 +128,7 @@ ORM models live in `app/db/models.py` and use SQLAlchemy 2.0 typed mappings with
 
 | Table | Purpose | Key fields |
 |---|---|---|
-| `reviews` | Review run and queryable status | `id` UUID PK, `run_id` UUID unique, `status`, `original_brief`, `structured_brief` JSONB, `final_report` JSONB, `created_at`, `updated_at` |
+| `reviews` | Review run and queryable status | `id` UUID PK, `run_id` UUID unique, `status`, `original_brief`, `plan_data` JSONB, `structured_brief` JSONB, `final_report` JSONB, `created_at`, `updated_at` |
 | `agent_findings` | Specialist findings | `id`, `review_id` FK, `agent_name`, `category`, `severity`, `confidence`, `evidence` JSONB, `assumptions` JSONB, `recommendation`, `created_at` |
 | `approval_decisions` | Human approval state per finding | `id`, `finding_id` FK unique, `decision` (`pending`/`accepted`/`rejected`), `decided_at` |
 | `agent_traces` | Agent execution trace events | `id`, `review_id` FK, `agent_name`, `step_name`, `tool_name`, `status`, `latency_ms`, `error_message`, `created_at` |
@@ -169,21 +169,24 @@ LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `P
 - LangGraph checkpoints allow resume after crashes and approvals. Nodes must tolerate retries.
 - Logs are structured JSON via `structlog`; secrets and raw plan payloads are not logged by default.
 
-### Planned API surface
+### API surface
 
 | Method | Path | Purpose | Status |
 |---|---|---|---|
 | `GET` | `/health` | Liveness check | Implemented |
 | `GET` | `/ready` | Readiness including database connectivity | Planned |
-| `POST` | `/api/v1/reviews` | Submit plan and create a review run | Planned |
-| `GET` | `/api/v1/reviews/{run_id}` | Run status and summary | Planned |
-| `GET` | `/api/v1/reviews/{run_id}/report` | Final or partial report | Planned |
-| `GET` | `/api/v1/reviews/{run_id}/trace` | Ordered execution events | Planned |
-| `GET` | `/api/v1/reviews/{run_id}/approvals` | Pending and decided approvals | Planned |
-| `POST` | `/api/v1/reviews/{run_id}/approvals` | Submit approval decisions and resume | Planned |
-| `POST` | `/api/v1/reviews/{run_id}/cancel` | Cancel a non-terminal run | Planned |
+| `POST` | `/v1/reviews` | Validate a JSON plan or uploaded JSON file and queue a run | Implemented |
+| `GET` | `/v1/reviews/{run_id}` | Return run status and available results | Implemented |
+| `POST` | `/v1/reviews/{run_id}/decisions` | Record decisions for findings on an awaiting run | Implemented |
+| `GET` | `/v1/reviews/{run_id}/report` | Final or partial report | Planned |
+| `GET` | `/v1/reviews/{run_id}/trace` | Ordered execution events | Planned |
+| `POST` | `/v1/reviews/{run_id}/cancel` | Cancel a non-terminal run | Planned |
 
-Business endpoints require the `X-API-Key` header. Error responses use `{ "error": { "code", "message", "details", "run_id" } }`.
+Swagger UI is available at `/docs` outside production. Business endpoints require `X-API-Key`; `/health` is public. Review submission accepts either `application/json` or `multipart/form-data` with a JSON file in the `file` field. Plans are validated against the Pydantic v2 schema and capped by `MAX_PLAN_BYTES`. Errors use `{ "error": { "code", "message", "details", "run_id" } }`.
+
+The current review endpoint persists the validated plan and creates a `queued` run. It does not execute agents or transition the run automatically yet. Decision submission is accepted only when a run is in `awaiting_approval`, which will be set by the future orchestration pipeline.
+
+The canonical paths are `/v1/...`; the same business routes are also available as hidden-schema `/api/v1/...` aliases for compatibility with the project API prefix convention.
 
 ### Input example
 

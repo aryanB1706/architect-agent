@@ -1,5 +1,10 @@
-"""Version 1 API router; feature routes are added as services are implemented."""
+"""Version 1 API router."""
 
 from fastapi import APIRouter
 
-api_router = APIRouter(prefix="/api/v1")
+from app.api.v1.approvals import router as decisions_router
+from app.api.v1.reviews import router as reviews_router
+
+api_router = APIRouter(prefix="/v1")
+api_router.include_router(reviews_router)
+api_router.include_router(decisions_router)

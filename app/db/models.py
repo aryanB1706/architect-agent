@@ -62,6 +62,12 @@ class Review(Base):
         server_default="queued",
     )
     original_brief: Mapped[str] = mapped_column(Text, nullable=False)
+    plan_data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=text("'{}'::jsonb"),
+    )
     structured_brief: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     final_report: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

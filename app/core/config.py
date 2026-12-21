@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     approval_required_severities: str = "high,critical"
     approval_ttl_hours: int = 72
     specialist_concurrency: int = 5
-    max_plan_bytes: int = 2_000_000
+    max_plan_bytes: int = Field(default=2_000_000, ge=1)
     grounding_min_evidence: int = 1
 
     trace_retention_days: int = 30

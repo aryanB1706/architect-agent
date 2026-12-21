@@ -22,6 +22,7 @@ async def test_review_relationships_and_cascade() -> None:
             run_id=run_id,
             status="running",
             original_brief="Bright living room and private primary bedroom.",
+            plan_data={"schema_version": "1.0"},
             structured_brief={"goals": ["daylight"]},
             final_report={"summary": "ok"},
         )
@@ -61,6 +62,7 @@ async def test_review_relationships_and_cascade() -> None:
         assert loaded is not None
         assert loaded.run_id == run_id
         assert loaded.status == "running"
+        assert loaded.plan_data == {"schema_version": "1.0"}
         assert loaded.structured_brief == {"goals": ["daylight"]}
         assert len(loaded.findings) == 1
         assert loaded.findings[0].evidence == [{"id": "EV-001", "value": 0.11}]

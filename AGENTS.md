@@ -185,15 +185,18 @@ alembic upgrade head
 Implemented:
 
 - `app/core/config.py` settings, including PostgreSQL environment variables.
-- `app/main.py` app factory, `GET /health`, and database engine shutdown lifespan.
-- `app/api/v1/router.py` empty versioned router.
+- `app/main.py` app factory, public `GET /health`, Swagger UI outside production, and database engine shutdown lifespan.
+- Pydantic v2 plan, brief, finding, recommendation, decision, and review response schemas with strict input validation.
+- `POST /v1/reviews`, `GET /v1/reviews/{run_id}`, and `POST /v1/reviews/{run_id}/decisions`; business routes require `X-API-Key`.
+- JSON and multipart JSON-file plan submission with a configured byte limit and consistent error envelopes.
+- Review and decision service operations that persist/retrieve review state outside route handlers.
 - `app/db/base.py` declarative base.
-- `app/db/models.py` SQLAlchemy 2.0 models: `Review`, `AgentFinding`, `ApprovalDecision`, `AgentTrace`.
+- `app/db/models.py` SQLAlchemy 2.0 models: `Review` (including validated plan JSON), `AgentFinding`, `ApprovalDecision`, `AgentTrace`.
 - `app/db/session.py` async engine, session factory, `get_db`, `session_scope`, and `transaction` helpers.
-- Alembic environment and initial migration `c59265dfaa1e_create_review_tables`.
+- Alembic environment, initial migration `c59265dfaa1e_create_review_tables`, and plan payload migration `e7b6c1a0492d_add_plan_data_to_reviews`.
 - Dockerfile, Caddyfile, Compose file, tooling config.
-- `tests/fixtures/sample_plan.json`, health smoke test, and database integration tests.
+- `tests/fixtures/sample_plan.json`, health/API/schema tests, and database integration tests.
 
 Not implemented (docstring stubs only):
 
-- Schemas, geometry metrics, evidence builder, LLM gateway, brief extraction, uncertainty detection, specialist agents, coordinator, conflict resolver, LangGraph graph, repositories, services, API feature endpoints, trace persistence, and auth.
+- Geometry metrics, evidence builder, LLM gateway, brief extraction, uncertainty detection, specialist agents, coordinator, conflict resolver, LangGraph graph, repositories, report/trace APIs, background runner, and automatic queued-run processing.
