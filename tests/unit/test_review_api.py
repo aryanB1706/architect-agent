@@ -6,18 +6,32 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
+from app.core.security import require_api_key
 from app.main import app
 from app.schemas.review import ReviewResponse
 
 
-def test_business_routes_require_api_key() -> None:
+def test_business_routes_require_api_key(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.core.security.get_settings",
+        lambda: Settings(api_key="test-api-key", api_key_required=True),
+    )
     client = TestClient(app)
 
     response = client.get(f"/v1/reviews/{uuid4()}")
 
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "missing_api_key"
+
+
+async def test_api_key_check_can_be_disabled(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.core.security.get_settings",
+        lambda: Settings(api_key="test-api-key", api_key_required=False),
+    )
+
+    await require_api_key(None)
 
 
 def test_invalid_plan_returns_consistent_validation_error() -> None:

@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     api_port: int = 8000
 
     api_key: str = Field(default="dev-only-change-me", min_length=8)
+    api_key_required: bool = True
     allowed_hosts: str = "localhost,127.0.0.1"
     cors_origins: str = ""
 

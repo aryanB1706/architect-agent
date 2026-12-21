@@ -1,6 +1,12 @@
 """Pydantic v2 schemas shared across API, agents, and persistence."""
 
-from app.schemas.brief import StructuredBrief
+from app.schemas.brief import (
+    UNKNOWN,
+    BriefExtraction,
+    FurnitureRequirement,
+    RoomRequirement,
+    StructuredBrief,
+)
 from app.schemas.findings import (
     AgentFinding,
     ApprovalDecision,
@@ -25,6 +31,7 @@ from app.schemas.plan import (
 from app.schemas.review import ErrorBody, ErrorResponse, ReviewResponse
 
 __all__ = [
+    "UNKNOWN",
     "AdjacencyRequirement",
     "AgentFinding",
     "ApartmentConstraint",
@@ -33,16 +40,19 @@ __all__ = [
     "ApartmentPlan",
     "ApprovalDecision",
     "ApprovalDecisionInput",
+    "BriefExtraction",
     "ClientBrief",
     "DecisionBatch",
     "DoorGeometry",
     "ErrorBody",
     "ErrorResponse",
     "FurnitureObject",
+    "FurnitureRequirement",
     "ProjectInfo",
     "Recommendation",
     "ReviewResponse",
     "RoomGeometry",
+    "RoomRequirement",
     "StructuredBrief",
     "WallGeometry",
     "WindowGeometry",
