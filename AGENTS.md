@@ -202,7 +202,8 @@ Implemented:
 - Deterministic geometry tools (`app/geometry/tools.py`) for room dimensions, room area, same-level adjacency, door connections, declared window information, furniture clearance, and plan geometry validation; unit-bearing measurements, explicit unsupported/warning flags, deterministic evidence via `EvidenceBuilder` (`app/geometry/evidence_builder.py`), evidence and geometry schemas (`app/schemas/evidence.py`, `app/schemas/geometry.py`), LangChain `StructuredTool` adapters (`app/orchestration/geometry_tools.py`), and unit tests.
 - Category-scoped deterministic evidence collectors (`app/geometry/specialist_evidence.py`) for circulation, daylight, privacy, furniture clearances, and adjacency; they call only geometry tools/evidence builder and never invoke LLMs.
 - Five specialist review agents (`app/agents/specialists/`) sharing `SpecialistAgent` (`base.py`) and the Groq gateway, with versioned category-specific prompts (`app/agents/prompts/specialists.py`), deterministic plan-scoped finding IDs, evidence-ID/category grounding checks, explicit assumption labels, `verified`/`potential_risk` classification, configured approval enforcement, and mocked-LLM unit tests.
+- Coordinator synthesis (`app/agents/synthesis.py`) with validated cross-agent disagreement records, and the checkpointable LangGraph workflow in `app/orchestration/` with parallel specialist fan-out, error routing, execution traces, and human approval interrupt/resume.
 
-Not implemented (docstring stubs only):
+Still not implemented:
 
-- Coordinator, conflict resolver, service-level grounding integration, LangGraph graph, repositories, report/trace APIs, background runner, and automatic queued-run processing.
+- Dedicated conflict-resolution policy, service-level grounding integration, repositories, report/trace APIs, background runner, and automatic queued-run processing. The workflow graph is not yet invoked by the review API.

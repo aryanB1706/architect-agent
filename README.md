@@ -2,7 +2,7 @@
 
 Agentic AI architectural design review system. Rkitect AI accepts a structured JSON geometry plan and design brief, runs deterministic geometry analysis, coordinates five specialist review agents (circulation, daylight, privacy, furniture clearances, adjacency), detects uncertainty and contradictions, resolves cross-agent conflicts, pauses for human approval on major recommendations, and produces an evidence-grounded report with persistent state and execution traces.
 
-**Status:** architecture scaffold with the PostgreSQL persistence layer, deterministic geometry tools, Brief Analyst Agent, and Uncertainty Detection Agent implemented. Settings, health endpoint, SQLAlchemy 2.0 models, async sessions, transaction helpers, the initial Alembic migration, the shared LangChain/Groq gateway, structured brief extraction, uncertainty detection, geometry measurement/validation tools, evidence generation, and LangChain geometry tool adapters exist. Remaining pipeline modules are docstring stubs and are not implemented yet.
+**Status:** PostgreSQL persistence, plan and review APIs, deterministic geometry/evidence tools, the Brief Analyst, uncertainty detection, five grounded specialist agents, coordinator synthesis, and a checkpointable LangGraph review workflow are implemented. The workflow supports parallel specialist fan-out, failure isolation, run-level failure routing, execution traces, and a validated human-approval interrupt/resume path. The API currently persists queued reviews but is not yet connected to a background runner that invokes this graph.
 
 ## Scope
 
@@ -77,10 +77,9 @@ flowchart TD
 3. **Geometry analysis** - Deterministic Shapely tools in `app/geometry/tools.py` compute room dimensions and areas, same-level room adjacency, door connections, declared window information, furniture clearances, and plan geometry validity. Measurements carry explicit units and become deterministic `Evidence` records; missing or invalid inputs produce warnings and unsupported flags instead of estimates. LangChain `StructuredTool` wrappers in `app/orchestration/geometry_tools.py` expose these tools to agents. Category-scoped deterministic evidence for specialist agents is collected in `app/geometry/specialist_evidence.py` without giving the geometry layer any LLM dependency. Additional metrics such as wall lengths and line-of-sight proxies remain planned.
 4. **Uncertainty and contradiction detection** - Deterministic checks catch missing north angle, missing drawing scale/units, missing window sill heights, unresolved room references, conflicting adjacency or numeric constraints, ambiguous room usage, and brief-versus-plan conflicts. An optional LLM semantic pass reviews brief, structured brief, constraints, and plan data for additional missing, ambiguous, contradictory, unsupported, or clarification-required items. Each uncertainty records description, type, impact, confidence, clarification question, and source references; clarification questions are surfaced before high-confidence analysis. Each item carries source references.
 5. **Specialist fan-out** - Five independent specialist agents in `app/agents/specialists/` each collect category-scoped deterministic evidence through `app/geometry/specialist_evidence.py`, call Groq through the shared gateway with a versioned category-specific prompt, and return Pydantic-validated `AgentFinding` records. Findings distinguish `verified` conditions from `potential_risk` findings, label assumptions explicitly, enforce human approval for configured severities, and validate evidence IDs against the supplied category evidence. Invalid citations mark a finding `unsupported` and downgrade it to `potential_risk`.
-6. **Coordination** - The coordinator validates grounding, normalizes, deduplicates, and detects cross-agent conflicts.
-7. **Conflict resolution** - Deterministic policy is applied first; LLM arbitration is used only for tradeoff synthesis. Resolutions include rationale, alternatives, evidence, and an approval flag.
-8. **Human approval** - High and critical recommendations trigger an interrupt. The approval payload lists pending findings, evidence summaries, and alternatives. Decisions are `approve`, `reject`, or `modify`.
-9. **Final report** - Summary, findings by severity, unresolved uncertainties and contradictions, tradeoffs, approval audit, evidence appendix, and trace reference.
+6. **Coordinator synthesis** - The coordinator summarizes supported findings, selects known finding IDs, and records only cross-agent disagreements whose finding and evidence references validate. Disagreements state tradeoffs and alternatives; unsupported references are dropped.
+7. **Human approval** - Supported findings marked high/critical or explicitly requiring approval enter the queue. The graph pauses with `interrupt()` and resumes only after exactly one accepted/rejected decision is supplied for each pending finding. Findings are never auto-approved.
+8. **Final report** - A full persisted report, conflict-resolution policy, and report/trace APIs remain planned.
 
 ### Specialist agents
 
@@ -183,9 +182,9 @@ LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `P
 - Transient Groq and database errors use exponential backoff with `tenacity`.
 - Structured output validation failures get one repair attempt with the schema error, then the agent fails explicitly.
 - Specialist failures are isolated: the error is recorded in `agent_errors`, the run continues with a partial report, and `degraded` is set. Failures are never silent.
-- Every graph node emits started, completed, or failed trace events with timing and token usage.
-- Run-level failures set status `failed`, persist `error_json`, and preserve traces.
-- LangGraph checkpoints allow resume after crashes and approvals. Nodes must tolerate retries.
+- Every workflow node emits started, completed, or failed trace events with timing; trace payloads omit prompts, plan contents, and exception text.
+- Fatal workflow failures set graph state status to `failed`; specialist failures are isolated and included in synthesis input.
+- `build_review_graph()` accepts a checkpointer, and `postgres_checkpointer()` initializes the configured PostgreSQL saver. `run_id` is used as the LangGraph `thread_id`, enabling checkpoint resume after approval interrupts.
 - Logs are structured JSON via `structlog`; secrets and raw plan payloads are not logged by default.
 
 ### API surface
@@ -203,7 +202,7 @@ LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `P
 
 Swagger UI is available at `/docs` outside production. Business endpoints require `X-API-Key`; `/health` is public. Review submission accepts either `application/json` or `multipart/form-data` with a JSON file in the `file` field. Plans are validated against the Pydantic v2 schema and capped by `MAX_PLAN_BYTES`. Errors use `{ "error": { "code", "message", "details", "run_id" } }`.
 
-The current review endpoint persists the validated plan and creates a `queued` run. It does not execute agents or transition the run automatically yet. Decision submission is accepted only when a run is in `awaiting_approval`, which will be set by the future orchestration pipeline.
+The current review endpoint persists the validated plan and creates a `queued` run; it does not execute agents or transition the run automatically yet. The workflow is currently callable through `build_review_graph()`, `run_review()`, and `resume_review()` in `app/orchestration/graph.py`. The runner/API integration and durable application-level persistence of graph results remain future work.
 
 The canonical paths are `/v1/...`; the same business routes are also available as hidden-schema `/api/v1/...` aliases for compatibility with the project API prefix convention.
 

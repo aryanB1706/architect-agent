@@ -52,7 +52,19 @@ from app.schemas.plan import (
     WallGeometry,
     WindowGeometry,
 )
-from app.schemas.review import ErrorBody, ErrorResponse, ReviewResponse
+from app.schemas.review import (
+    ApprovalQueueDecision,
+    ApprovalQueueResume,
+    ErrorBody,
+    ErrorResponse,
+    ReviewResponse,
+)
+from app.schemas.synthesis import (
+    AgentDisagreement,
+    DisagreementDraft,
+    ReviewSynthesis,
+    SynthesisDraft,
+)
 from app.schemas.uncertainty import (
     Uncertainty,
     UncertaintyDraft,
@@ -65,6 +77,7 @@ __all__ = [
     "AdjacencyRequirement",
     "AdjacentRoomInfo",
     "AdjacentRoomsResult",
+    "AgentDisagreement",
     "AgentFinding",
     "ApartmentConstraint",
     "ApartmentConstraints",
@@ -72,12 +85,15 @@ __all__ = [
     "ApartmentPlan",
     "ApprovalDecision",
     "ApprovalDecisionInput",
+    "ApprovalQueueDecision",
+    "ApprovalQueueResume",
     "BaseGeometryResult",
     "BoundingBoxMeasurement",
     "BriefExtraction",
     "CalculationDetails",
     "ClientBrief",
     "DecisionBatch",
+    "DisagreementDraft",
     "DoorGeometry",
     "ErrorBody",
     "ErrorResponse",
@@ -97,6 +113,7 @@ __all__ = [
     "ProjectInfo",
     "Recommendation",
     "ReviewResponse",
+    "ReviewSynthesis",
     "RoomAreaResult",
     "RoomConnectionInfo",
     "RoomConnectionsResult",
@@ -105,6 +122,7 @@ __all__ = [
     "RoomRequirement",
     "RoomToolArgs",
     "StructuredBrief",
+    "SynthesisDraft",
     "Uncertainty",
     "UncertaintyDraft",
     "UncertaintyExtraction",

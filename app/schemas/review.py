@@ -1,10 +1,12 @@
 """Review state and API response/error schemas."""
 
+from __future__ import annotations
+
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.schemas.base import Schema
 from app.schemas.brief import StructuredBrief
@@ -49,3 +51,24 @@ class ErrorResponse(Schema):
     """Consistent API error envelope."""
 
     error: ErrorBody
+
+
+class ApprovalQueueDecision(Schema):
+    """One human decision returned when resuming an approval interrupt."""
+
+    finding_id: str = Field(min_length=1, max_length=128)
+    decision: Literal["accepted", "rejected"]
+
+
+class ApprovalQueueResume(Schema):
+    """Complete decision set required to resume a paused review graph."""
+
+    decisions: list[ApprovalQueueDecision] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_unique_findings(self) -> ApprovalQueueResume:
+        """Reject duplicate decisions for a finding."""
+        finding_ids = [item.finding_id for item in self.decisions]
+        if len(finding_ids) != len(set(finding_ids)):
+            raise ValueError("a finding may appear only once in an approval response")
+        return self
