@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.core.errors import ApplicationError
-from app.db.models import AgentFinding, ApprovalDecision, Review, utcnow
+from app.db.models import AgentFinding, ApprovalDecision, utcnow
+from app.db.repositories import get_review_with_details
 from app.schemas.findings import DecisionBatch
 from app.schemas.review import ReviewResponse
 from app.services.review_service import to_review_response
@@ -23,12 +23,7 @@ async def enqueue_major_approvals(
     findings: Sequence[AgentFinding] | None = None,
 ) -> ReviewResponse:
     """Place major recommendations into the pending approval queue; never auto-accept."""
-    review = await session.scalar(
-        select(Review)
-        .with_for_update()
-        .options(selectinload(Review.findings).selectinload(AgentFinding.approval_decision))
-        .where(Review.run_id == run_id)
-    )
+    review = await get_review_with_details(session, run_id, for_update=True)
     if review is None:
         raise ApplicationError(
             "review_not_found",
@@ -43,6 +38,11 @@ async def enqueue_major_approvals(
         for finding in findings:
             if finding.id not in known_ids:
                 finding.review_id = review.id
+                # New objects have no loaded relationship; mark it explicitly so
+                # serialization after the flush cannot trigger async lazy loading.
+                state = sa_inspect(finding)
+                if (state.pending or state.transient) and finding.approval_decision is None:
+                    finding.approval_decision = None
                 session.add(finding)
                 review.findings.append(finding)
                 known_ids.add(finding.id)
@@ -77,12 +77,7 @@ async def submit_decisions(
     batch: DecisionBatch,
 ) -> ReviewResponse:
     """Persist human accepted/rejected decisions and track final approval state."""
-    review = await session.scalar(
-        select(Review)
-        .with_for_update()
-        .options(selectinload(Review.findings).selectinload(AgentFinding.approval_decision))
-        .where(Review.run_id == run_id)
-    )
+    review = await get_review_with_details(session, run_id, for_update=True)
     if review is None:
         raise ApplicationError(
             "review_not_found",

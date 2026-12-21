@@ -188,7 +188,7 @@ Implemented:
 - `app/core/config.py` settings, including PostgreSQL environment variables.
 - `app/main.py` app factory, public `GET /health`, Swagger UI outside production, and database engine shutdown lifespan.
 - Pydantic v2 plan, brief, finding, recommendation, decision, and review response schemas with strict input validation.
-- `POST /v1/reviews`, `GET /v1/reviews/{run_id}`, and `POST /v1/reviews/{run_id}/decisions`; business routes require `X-API-Key`.
+- `POST /v1/reviews`, `GET /v1/reviews/{run_id}`, `GET /v1/reviews/{run_id}/traces`, and `POST /v1/reviews/{run_id}/decisions`; business routes require `X-API-Key`.
 - JSON and multipart JSON-file plan submission with a configured byte limit and consistent error envelopes.
 - Review and decision service operations that persist/retrieve review state outside route handlers.
 - `app/db/base.py` declarative base.
@@ -203,7 +203,10 @@ Implemented:
 - Category-scoped deterministic evidence collectors (`app/geometry/specialist_evidence.py`) for circulation, daylight, privacy, furniture clearances, and adjacency; they call only geometry tools/evidence builder and never invoke LLMs.
 - Five specialist review agents (`app/agents/specialists/`) sharing `SpecialistAgent` (`base.py`) and the Groq gateway, with versioned category-specific prompts (`app/agents/prompts/specialists.py`), deterministic plan-scoped finding IDs, evidence-ID/category grounding checks, explicit assumption labels, `verified`/`potential_risk` classification, configured approval enforcement, and mocked-LLM unit tests.
 - Coordinator synthesis (`app/agents/synthesis.py`) with validated cross-agent disagreement records, and the checkpointable LangGraph workflow in `app/orchestration/` with parallel specialist fan-out, error routing, execution traces, and human approval interrupt/resume.
+- Repository layer (`app/db/repositories.py`) and the workflow runner (`app/services/runner.py`) that persist review status, structured brief, uncertainties, specialist findings, synthesis, approval queue, decisions, and traces idempotently from graph state.
+- Trace retrieval API/service (`app/api/v1/traces.py`, `app/services/trace_service.py`) and structured logging with mandatory secret/prompt/reasoning redaction (`app/core/logging.py`, `app/observability/tracing.py`).
+- Unit tests for persistence, retrieval, and redaction plus a PostgreSQL integration test covering the full workflow, approval decision, and retrieval path.
 
 Still not implemented:
 
-- Dedicated conflict-resolution policy, service-level grounding integration, repositories, report/trace APIs, background runner, and automatic queued-run processing. The workflow graph is not yet invoked by the review API.
+- Automatic queued-run processing and a durable background worker. The workflow graph is not yet invoked by the review API.

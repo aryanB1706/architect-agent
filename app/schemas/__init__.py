@@ -73,6 +73,7 @@ from app.schemas.synthesis import (
     SynthesisDraft,
     SynthesizedRecommendation,
 )
+from app.schemas.trace import ExecutionTraceEvent, TraceListResponse
 from app.schemas.uncertainty import (
     Uncertainty,
     UncertaintyDraft,
@@ -114,6 +115,7 @@ __all__ = [
     "Evidence",
     "EvidenceCategory",
     "EvidenceProvenance",
+    "ExecutionTraceEvent",
     "FurnitureClearanceResult",
     "FurnitureObject",
     "FurnitureRequirement",
@@ -139,6 +141,7 @@ __all__ = [
     "StructuredBrief",
     "SynthesisDraft",
     "SynthesizedRecommendation",
+    "TraceListResponse",
     "Uncertainty",
     "UncertaintyDraft",
     "UncertaintyExtraction",

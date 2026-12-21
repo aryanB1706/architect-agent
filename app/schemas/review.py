@@ -12,6 +12,9 @@ from app.schemas.base import Schema
 from app.schemas.brief import StructuredBrief
 from app.schemas.findings import AgentFinding, ApprovalDecision, Recommendation, Severity
 from app.schemas.plan import ClientBrief
+from app.schemas.synthesis import AgentDisagreement, ReviewSynthesis
+from app.schemas.trace import ExecutionTraceEvent
+from app.schemas.uncertainty import Uncertainty
 
 ReviewStatus = Literal[
     "queued",
@@ -55,10 +58,16 @@ class ReviewResponse(Schema):
     updated_at: datetime
     client_brief: ClientBrief
     structured_brief: StructuredBrief | None = None
+    uncertainties: list[Uncertainty] = Field(default_factory=list)
+    clarification_questions: list[str] = Field(default_factory=list)
     findings: list[AgentFinding] = Field(default_factory=list)
+    agent_disagreements: list[AgentDisagreement] = Field(default_factory=list)
+    synthesis: ReviewSynthesis | None = None
     recommendations: list[Recommendation] = Field(default_factory=list)
     approvals: list[ApprovalItem] = Field(default_factory=list)
     decisions: list[ApprovalDecision] = Field(default_factory=list)
+    errors: list[dict[str, object]] = Field(default_factory=list)
+    traces: list[ExecutionTraceEvent] = Field(default_factory=list)
 
 
 class ErrorBody(Schema):

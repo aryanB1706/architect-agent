@@ -231,10 +231,22 @@ class LLMGateway:
         max_attempts = max(1, self._settings.llm_max_retries)
         timeout = float(self._settings.llm_timeout_seconds)
         attempts = 0
+
+        def _log_retry(retry_state: Any) -> None:
+            outcome = retry_state.outcome
+            exc = outcome.exception() if outcome is not None else None
+            logger.warning(
+                "llm_retry_scheduled",
+                operation=operation,
+                attempt=int(retry_state.attempt_number),
+                error_type=type(exc).__name__ if exc is not None else "unknown",
+            )
+
         async for attempt in AsyncRetrying(
             stop=stop_after_attempt(max_attempts),
             wait=wait_exponential(multiplier=0.5, min=0.5, max=8),
             retry=retry_if_exception_type(_TRANSIENT_ERRORS),
+            before_sleep=_log_retry,
             reraise=True,
         ):
             with attempt:

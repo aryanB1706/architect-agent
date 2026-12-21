@@ -25,6 +25,7 @@ from app.agents.uncertainty import UncertaintyDetectionAgent
 from app.core.errors import ApplicationError
 from app.geometry import tools as geometry_tools
 from app.geometry.specialist_evidence import PlanInput
+from app.observability.tracing import log_agent_event
 from app.orchestration.geometry_tools import build_geometry_tools
 from app.orchestration.state import ReviewState
 from app.schemas.brief import StructuredBrief
@@ -133,22 +134,30 @@ async def run_traced_node(
     started_at = datetime.now(UTC)
     started = time.perf_counter()
     started_trace = _trace(state, node_name, "started", started_at, 0)
+    log_agent_event(
+        run_id=state.get("run_id"),
+        agent_name=node_name,
+        step_name=node_name,
+        status="started",
+    )
     try:
         update = await operation()
     except Exception as exc:
         error_code = exc.code if isinstance(exc, ApplicationError) else "workflow_node_failed"
+        latency_ms = int((time.perf_counter() - started) * 1000)
         error = {
             "id": f"{state.get('run_id', 'unknown')}:{node_name}:error",
             "node": node_name,
             "code": error_code,
             "error_type": type(exc).__name__,
         }
-        logger.error(
-            "workflow_node_failed",
+        log_agent_event(
             run_id=state.get("run_id"),
-            node=node_name,
+            agent_name=node_name,
+            step_name=node_name,
+            status="failed",
+            latency_ms=latency_ms,
             error_code=error_code,
-            error_type=type(exc).__name__,
         )
         return {
             "status": "failed",
@@ -160,17 +169,26 @@ async def run_traced_node(
                     node_name,
                     "failed",
                     datetime.now(UTC),
-                    int((time.perf_counter() - started) * 1000),
+                    latency_ms,
                     error_code=error_code,
                 ),
             ],
         }
 
     failed = update.get("status") == "failed"
+    latency_ms = int((time.perf_counter() - started) * 1000)
     update.setdefault("status", "running")
     errors = update.get("errors", [])
     trace_error_code = (
         errors[0]["code"] if failed and errors and isinstance(errors[0].get("code"), str) else None
+    )
+    log_agent_event(
+        run_id=state.get("run_id"),
+        agent_name=node_name,
+        step_name=node_name,
+        status="failed" if failed else "completed",
+        latency_ms=latency_ms,
+        error_code=trace_error_code,
     )
     update["execution_traces"] = [
         started_trace,
@@ -179,7 +197,7 @@ async def run_traced_node(
             node_name,
             "failed" if failed else "completed",
             datetime.now(UTC),
-            int((time.perf_counter() - started) * 1000),
+            latency_ms,
             error_code=trace_error_code,
         ),
         *update.get("execution_traces", []),
@@ -230,12 +248,16 @@ def create_workflow_nodes(dependencies: GraphDependencies) -> dict[str, Any]:
                     "The deterministic plan validation tool is not configured",
                     500,
                 )
+            tool_started = time.perf_counter()
             raw_result = await tool.ainvoke({"plan": state["plan_geometry"]})
+            tool_latency_ms = int((time.perf_counter() - tool_started) * 1000)
             result = PlanGeometryValidationResult.model_validate(raw_result)
             call = {
                 "id": f"{state['run_id']}:tool:{geometry_tools.TOOL_VALIDATE_PLAN_GEOMETRY}",
                 "tool": geometry_tools.TOOL_VALIDATE_PLAN_GEOMETRY,
                 "status": "completed",
+                "latency_ms": tool_latency_ms,
+                "created_at": datetime.now(UTC).isoformat(),
                 "plan_hash": result.plan_hash,
             }
             update: dict[str, Any] = {
@@ -258,6 +280,15 @@ def create_workflow_nodes(dependencies: GraphDependencies) -> dict[str, Any]:
                     }
                 ]
                 call["status"] = "failed"
+            log_agent_event(
+                run_id=state.get("run_id"),
+                agent_name="plan_validation",
+                step_name="tool_call",
+                tool_name=geometry_tools.TOOL_VALIDATE_PLAN_GEOMETRY,
+                status=str(call["status"]),
+                latency_ms=tool_latency_ms,
+                error_code="invalid_plan_geometry" if not result.valid else None,
+            )
             return update
 
         return await run_traced_node("plan_validation", state, execute)
@@ -390,6 +421,12 @@ def create_workflow_nodes(dependencies: GraphDependencies) -> dict[str, Any]:
         started_at = datetime.now(UTC)
         started = time.perf_counter()
         started_trace = _trace(state, node_name, "started", started_at, 0)
+        log_agent_event(
+            run_id=state.get("run_id"),
+            agent_name=agent_name,
+            step_name=node_name,
+            status="started",
+        )
         agent = dependencies.specialists[agent_name]
         try:
             structured = StructuredBrief.model_validate(state["structured_brief"])
@@ -403,6 +440,7 @@ def create_workflow_nodes(dependencies: GraphDependencies) -> dict[str, Any]:
             )
         except Exception as exc:
             error_code = exc.code if isinstance(exc, ApplicationError) else "specialist_failed"
+            latency_ms = int((time.perf_counter() - started) * 1000)
             error = {
                 "id": f"{state.get('run_id', 'unknown')}:{node_name}:error",
                 "node": node_name,
@@ -410,12 +448,13 @@ def create_workflow_nodes(dependencies: GraphDependencies) -> dict[str, Any]:
                 "code": error_code,
                 "error_type": type(exc).__name__,
             }
-            logger.error(
-                "specialist_node_failed",
+            log_agent_event(
                 run_id=state.get("run_id"),
-                agent=agent_name,
+                agent_name=agent_name,
+                step_name=node_name,
+                status="failed",
+                latency_ms=latency_ms,
                 error_code=error_code,
-                error_type=type(exc).__name__,
             )
             return {
                 "errors": [error],
@@ -426,11 +465,19 @@ def create_workflow_nodes(dependencies: GraphDependencies) -> dict[str, Any]:
                         node_name,
                         "failed",
                         datetime.now(UTC),
-                        int((time.perf_counter() - started) * 1000),
+                        latency_ms,
                         error_code=error_code,
                     ),
                 ],
             }
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        log_agent_event(
+            run_id=state.get("run_id"),
+            agent_name=agent_name,
+            step_name=node_name,
+            status="completed",
+            latency_ms=latency_ms,
+        )
         return {
             "specialist_findings": [item.model_dump(mode="json") for item in findings],
             "execution_traces": [
@@ -440,7 +487,7 @@ def create_workflow_nodes(dependencies: GraphDependencies) -> dict[str, Any]:
                     node_name,
                     "completed",
                     datetime.now(UTC),
-                    int((time.perf_counter() - started) * 1000),
+                    latency_ms,
                 ),
             ],
         }

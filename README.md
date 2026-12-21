@@ -170,10 +170,10 @@ LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `P
 
 ### Run lifecycle
 
-- `POST /api/v1/reviews` validates the plan, inserts a `queued` run, starts the runner, and returns `202` with `run_id`.
-- The runner transitions the run to `running` and invokes the graph with `thread_id = run_id`.
+- `POST /api/v1/reviews` validates the plan, inserts a `queued` run, and returns `202` with `run_id`.
+- `execute_review_run()` in `app/services/runner.py` transitions the run to `running` and invokes the graph with `thread_id = run_id`.
 - When approval is required, the graph interrupts and the run becomes `awaiting_approval`.
-- `POST /api/v1/reviews/{run_id}/approvals` validates state, stores decisions, resumes the graph with `Command(resume=...)`, and returns the updated status.
+- `POST /api/v1/reviews/{run_id}/decisions` validates state, stores decisions, and returns the updated status.
 - On completion, the report is stored and the run becomes `completed`.
 - Run state transitions use row locking or optimistic version checks so concurrent approvals cannot double-resume a run.
 
@@ -197,12 +197,12 @@ LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `P
 | `GET` | `/v1/reviews/{run_id}` | Return run status and available results | Implemented |
 | `POST` | `/v1/reviews/{run_id}/decisions` | Record decisions for findings on an awaiting run | Implemented |
 | `GET` | `/v1/reviews/{run_id}/report` | Final or partial report | Planned |
-| `GET` | `/v1/reviews/{run_id}/trace` | Ordered execution events | Planned |
+| `GET` | `/v1/reviews/{run_id}/traces` | Ordered execution events | Implemented |
 | `POST` | `/v1/reviews/{run_id}/cancel` | Cancel a non-terminal run | Planned |
 
 Swagger UI is available at `/docs` outside production. Business endpoints require `X-API-Key`; `/health` is public. Review submission accepts either `application/json` or `multipart/form-data` with a JSON file in the `file` field. Plans are validated against the Pydantic v2 schema and capped by `MAX_PLAN_BYTES`. Errors use `{ "error": { "code", "message", "details", "run_id" } }`.
 
-The current review endpoint persists the validated plan and creates a `queued` run; it does not execute agents or transition the run automatically yet. The workflow is currently callable through `build_review_graph()`, `run_review()`, and `resume_review()` in `app/orchestration/graph.py`. The runner/API integration and durable application-level persistence of graph results remain future work.
+The current review endpoint persists the validated plan and creates a `queued` run; it does not execute agents or transition the run automatically yet. The workflow is callable through `build_review_graph()`, `run_review()`, and `resume_review()` in `app/orchestration/graph.py`, and `execute_review_run()` persists every stage result, approval queue entry, decision, and trace to PostgreSQL. Durable background processing of queued runs remains future work.
 
 The canonical paths are `/v1/...`; the same business routes are also available as hidden-schema `/api/v1/...` aliases for compatibility with the project API prefix convention.
 
