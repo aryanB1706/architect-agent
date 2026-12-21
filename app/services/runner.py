@@ -24,13 +24,44 @@ from app.observability.tracing import (
 )
 from app.orchestration.graph import build_review_graph, run_review
 from app.orchestration.nodes import GraphDependencies
-from app.orchestration.state import ReviewState, create_initial_review_state
+from app.orchestration.state import ReviewState, create_initial_review_state, merge_records
 from app.schemas.review import ReviewResponse
 from app.services.review_service import to_review_response
 
 _ALLOWED_STATUSES = frozenset(
     {"queued", "running", "awaiting_approval", "completed", "failed", "cancelled", "expired"}
 )
+
+# Errors from these nodes mean the run never produced a trustworthy final result.
+_FATAL_ERROR_NODES = frozenset(
+    {
+        "workflow",
+        "brief_analyst",
+        "uncertainty_detection",
+        "plan_validation",
+        "synthesis",
+        "human_approval_queue",
+        "await_human_approval",
+    }
+)
+
+
+def _resolve_persisted_status(
+    status: str,
+    errors: list[Any],
+    approval_queue: list[Any],
+) -> str:
+    """Never persist an incomplete run as completed."""
+    if status != "completed":
+        return status
+    for error in errors:
+        if isinstance(error, Mapping) and str(error.get("node") or "") in _FATAL_ERROR_NODES:
+            return "failed"
+    if any(
+        isinstance(item, Mapping) and item.get("decision") == "pending" for item in approval_queue
+    ):
+        return "awaiting_approval"
+    return status
 
 
 async def persist_review_state(
@@ -48,8 +79,11 @@ async def persist_review_state(
             run_id=run_id,
         )
 
+    raw_errors = list(state.get("errors") or [])
+    raw_approval_queue = list(state.get("approval_queue") or [])
     raw_status = str(state.get("status") or review.status)
-    review.status = raw_status if raw_status in _ALLOWED_STATUSES else "failed"
+    status = raw_status if raw_status in _ALLOWED_STATUSES else "failed"
+    review.status = _resolve_persisted_status(status, raw_errors, raw_approval_queue)
 
     structured_brief = state.get("structured_brief")
     if isinstance(structured_brief, Mapping) and structured_brief:
@@ -60,11 +94,9 @@ async def persist_review_state(
     raw_uncertainties = list(state.get("uncertainties") or [])
     raw_questions = list(state.get("clarification_questions") or [])
     raw_synthesis = state.get("synthesis")
-    raw_errors = list(state.get("errors") or [])
     raw_validation = state.get("plan_validation")
     raw_tool_calls = list(state.get("geometry_tool_calls") or [])
     raw_traces = list(state.get("execution_traces") or [])
-    raw_approval_queue = list(state.get("approval_queue") or [])
 
     existing_report = dict(review.final_report) if isinstance(review.final_report, Mapping) else {}
     review.final_report = {
@@ -142,26 +174,34 @@ async def execute_review_run(
     except Exception as exc:
         error_code = exc.code if isinstance(exc, ApplicationError) else "workflow_execution_failed"
         now = utcnow()
+        partial = await _recover_partial_state(compiled, run_id)
         failed_state: dict[str, Any] = {
             **initial_state,
+            **partial,
             "status": "failed",
-            "errors": [
-                {
-                    "id": f"{run_id}:workflow:error",
-                    "node": "workflow",
-                    "code": error_code,
-                    "error_type": type(exc).__name__,
-                }
-            ],
-            "execution_traces": [
-                {
-                    "event_id": f"{run_id}:workflow:failed",
-                    "node": "workflow",
-                    "status": "failed",
-                    "created_at": now.isoformat(),
-                    "error_code": error_code,
-                }
-            ],
+            "errors": merge_records(
+                list(partial.get("errors") or []),
+                [
+                    {
+                        "id": f"{run_id}:workflow:error",
+                        "node": "workflow",
+                        "code": error_code,
+                        "error_type": type(exc).__name__,
+                    }
+                ],
+            ),
+            "execution_traces": merge_records(
+                list(partial.get("execution_traces") or []),
+                [
+                    {
+                        "event_id": f"{run_id}:workflow:failed",
+                        "node": "workflow",
+                        "status": "failed",
+                        "created_at": now.isoformat(),
+                        "error_code": error_code,
+                    }
+                ],
+            ),
         }
         log_agent_event(
             run_id=run_id,
@@ -173,3 +213,16 @@ async def execute_review_run(
         return await persist_review_state(session, run_id, failed_state)
 
     return await persist_review_state(session, run_id, final_state)
+
+
+async def _recover_partial_state(
+    compiled: Pregel[ReviewState, Any, ReviewState, ReviewState],
+    run_id: UUID,
+) -> dict[str, Any]:
+    """Recover checkpointed intermediate results after an unexpected graph failure."""
+    try:
+        snapshot = await compiled.aget_state({"configurable": {"thread_id": str(run_id)}})
+    except Exception:
+        return {}
+    values = getattr(snapshot, "values", None)
+    return dict(values) if isinstance(values, Mapping) else {}

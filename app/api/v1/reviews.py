@@ -93,8 +93,16 @@ async def parse_plan_request(request: Request) -> ApartmentPlan:
                 "Upload a JSON plan using the multipart field 'file'",
                 422,
             )
-        content = await upload.read(max_bytes + 1)
-        await upload.close()
+        try:
+            content = await upload.read(max_bytes + 1)
+        except OSError as exc:
+            raise ApplicationError(
+                "plan_unreadable",
+                "The uploaded plan file could not be read; upload it again",
+                422,
+            ) from exc
+        finally:
+            await upload.close()
         if len(content) > max_bytes:
             raise ApplicationError(
                 "plan_too_large",

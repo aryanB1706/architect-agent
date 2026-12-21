@@ -180,6 +180,8 @@ LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `P
 ### Error handling and traces
 
 - Transient Groq and database errors use exponential backoff with `tenacity`.
+- PostgreSQL connection failures return a `503` envelope with code `database_unavailable` and no connection details.
+- Unexpected workflow crashes recover checkpointed partial state, so completed findings are preserved and the run is persisted as `failed`, never `completed`.
 - Structured output validation failures get one repair attempt with the schema error, then the agent fails explicitly.
 - Specialist failures are isolated: the error is recorded in `agent_errors`, the run continues with a partial report, and `degraded` is set. Failures are never silent.
 - Every workflow node emits started, completed, or failed trace events with timing; trace payloads omit prompts, plan contents, and exception text.

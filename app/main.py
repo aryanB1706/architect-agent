@@ -3,10 +3,12 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import structlog
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 
 from app import __version__
 from app.api.v1.router import api_router
@@ -15,6 +17,8 @@ from app.core.errors import ApplicationError
 from app.core.logging import configure_logging
 from app.db.session import dispose_engine
 from app.schemas.plan import ApartmentPlan
+
+logger = structlog.get_logger(__name__)
 
 
 @asynccontextmanager
@@ -51,6 +55,22 @@ def create_app() -> FastAPI:
                     "message": exc.message,
                     "details": exc.details,
                     "run_id": str(exc.run_id) if exc.run_id else None,
+                }
+            },
+        )
+
+    @application.exception_handler(OperationalError)
+    async def database_error_handler(_: Request, exc: OperationalError) -> JSONResponse:
+        """Map database outages to a safe 503 without leaking connection details."""
+        logger.error("database_unavailable", error_type=type(exc).__name__)
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": {
+                    "code": "database_unavailable",
+                    "message": "The database is unavailable; retry the request later",
+                    "details": None,
+                    "run_id": None,
                 }
             },
         )
