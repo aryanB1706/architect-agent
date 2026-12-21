@@ -1,11 +1,15 @@
-"""Validate and persist human decisions for awaiting review runs."""
+"""Queue major recommendations and persist human approval decisions."""
 
+from __future__ import annotations
+
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.config import get_settings
 from app.core.errors import ApplicationError
 from app.db.models import AgentFinding, ApprovalDecision, Review, utcnow
 from app.schemas.findings import DecisionBatch
@@ -13,12 +17,12 @@ from app.schemas.review import ReviewResponse
 from app.services.review_service import to_review_response
 
 
-async def submit_decisions(
+async def enqueue_major_approvals(
     session: AsyncSession,
     run_id: UUID,
-    batch: DecisionBatch,
+    findings: Sequence[AgentFinding] | None = None,
 ) -> ReviewResponse:
-    """Persist idempotent decisions for findings belonging to an awaiting run."""
+    """Place major recommendations into the pending approval queue; never auto-accept."""
     review = await session.scalar(
         select(Review)
         .with_for_update()
@@ -32,7 +36,61 @@ async def submit_decisions(
             404,
             run_id=run_id,
         )
-    if review.status != "awaiting_approval":
+
+    approval_severities = get_settings().approval_severities
+    if findings is not None:
+        known_ids = {item.id for item in review.findings}
+        for finding in findings:
+            if finding.id not in known_ids:
+                finding.review_id = review.id
+                session.add(finding)
+                review.findings.append(finding)
+                known_ids.add(finding.id)
+
+    has_pending = False
+    for finding in review.findings:
+        if finding.severity.lower() not in approval_severities:
+            continue
+        if finding.approval_decision is None:
+            decision = ApprovalDecision(
+                finding_id=finding.id,
+                decision="pending",
+                decided_at=None,
+            )
+            session.add(decision)
+            finding.approval_decision = decision
+            has_pending = True
+        elif finding.approval_decision.decision == "pending":
+            has_pending = True
+
+    if has_pending:
+        review.status = "awaiting_approval"
+        review.updated_at = utcnow()
+
+    await session.flush()
+    return to_review_response(review)
+
+
+async def submit_decisions(
+    session: AsyncSession,
+    run_id: UUID,
+    batch: DecisionBatch,
+) -> ReviewResponse:
+    """Persist human accepted/rejected decisions and track final approval state."""
+    review = await session.scalar(
+        select(Review)
+        .with_for_update()
+        .options(selectinload(Review.findings).selectinload(AgentFinding.approval_decision))
+        .where(Review.run_id == run_id)
+    )
+    if review is None:
+        raise ApplicationError(
+            "review_not_found",
+            "No review exists for the supplied run_id",
+            404,
+            run_id=run_id,
+        )
+    if review.status not in {"awaiting_approval", "completed"}:
         raise ApplicationError(
             "review_not_awaiting_approval",
             "Decisions can only be submitted while a review awaits approval",
@@ -41,6 +99,35 @@ async def submit_decisions(
         )
 
     findings = {finding.id: finding for finding in review.findings}
+    if review.status == "completed":
+        for submitted in batch.decisions:
+            finding = findings.get(submitted.finding_id)
+            if finding is None:
+                raise ApplicationError(
+                    "finding_not_found",
+                    "The finding does not belong to this review",
+                    404,
+                    run_id=run_id,
+                    details={"finding_id": str(submitted.finding_id)},
+                )
+            existing = finding.approval_decision
+            if existing is None:
+                raise ApplicationError(
+                    "review_not_awaiting_approval",
+                    "Decisions can only be submitted while a review awaits approval",
+                    409,
+                    run_id=run_id,
+                )
+            if existing.decision != submitted.decision:
+                raise ApplicationError(
+                    "decision_conflict",
+                    "A different decision has already been recorded for this finding",
+                    409,
+                    run_id=run_id,
+                    details={"finding_id": str(submitted.finding_id)},
+                )
+        return to_review_response(review)
+
     for submitted in batch.decisions:
         finding = findings.get(submitted.finding_id)
         if finding is None:
@@ -53,6 +140,10 @@ async def submit_decisions(
             )
         existing = finding.approval_decision
         if existing is not None:
+            if existing.decision == "pending":
+                existing.decision = submitted.decision
+                existing.decided_at = utcnow()
+                continue
             if existing.decision != submitted.decision:
                 raise ApplicationError(
                     "decision_conflict",
@@ -69,6 +160,21 @@ async def submit_decisions(
         )
         session.add(decision)
         finding.approval_decision = decision
+
+    approval_severities = get_settings().approval_severities
+    pending_exists = any(
+        finding.approval_decision is not None and finding.approval_decision.decision == "pending"
+        for finding in review.findings
+    )
+    missing_major_decision = any(
+        finding.severity.lower() in approval_severities and finding.approval_decision is None
+        for finding in review.findings
+    )
+    has_any_decision = any(finding.approval_decision is not None for finding in review.findings)
+
+    review.updated_at = utcnow()
+    if has_any_decision and not pending_exists and not missing_major_decision:
+        review.status = "completed"
 
     await session.flush()
     return to_review_response(review)

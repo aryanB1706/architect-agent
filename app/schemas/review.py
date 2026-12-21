@@ -10,7 +10,7 @@ from pydantic import Field, model_validator
 
 from app.schemas.base import Schema
 from app.schemas.brief import StructuredBrief
-from app.schemas.findings import AgentFinding, ApprovalDecision, Recommendation
+from app.schemas.findings import AgentFinding, ApprovalDecision, Recommendation, Severity
 from app.schemas.plan import ClientBrief
 
 ReviewStatus = Literal[
@@ -23,18 +23,41 @@ ReviewStatus = Literal[
     "expired",
 ]
 
+ApprovalStatus = Literal[
+    "not_required",
+    "pending",
+    "approved",
+    "rejected",
+    "partially_approved",
+]
+
+
+class ApprovalItem(Schema):
+    """A recommendation entry paired with its persisted human approval state."""
+
+    finding_id: UUID
+    agent: str
+    category: str
+    severity: Severity
+    confidence: float
+    decision: Literal["pending", "accepted", "rejected"]
+    decided_at: datetime | None = None
+    recommendation: Recommendation
+
 
 class ReviewResponse(Schema):
     """Public status and available results for a review run."""
 
     run_id: UUID
     status: ReviewStatus
+    approval_status: ApprovalStatus = "not_required"
     created_at: datetime
     updated_at: datetime
     client_brief: ClientBrief
     structured_brief: StructuredBrief | None = None
     findings: list[AgentFinding] = Field(default_factory=list)
     recommendations: list[Recommendation] = Field(default_factory=list)
+    approvals: list[ApprovalItem] = Field(default_factory=list)
     decisions: list[ApprovalDecision] = Field(default_factory=list)
 
 

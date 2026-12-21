@@ -53,8 +53,10 @@ from app.schemas.plan import (
     WindowGeometry,
 )
 from app.schemas.review import (
+    ApprovalItem,
     ApprovalQueueDecision,
     ApprovalQueueResume,
+    ApprovalStatus,
     ErrorBody,
     ErrorResponse,
     ReviewResponse,
@@ -91,8 +93,10 @@ __all__ = [
     "ApartmentPlan",
     "ApprovalDecision",
     "ApprovalDecisionInput",
+    "ApprovalItem",
     "ApprovalQueueDecision",
     "ApprovalQueueResume",
+    "ApprovalStatus",
     "BaseGeometryResult",
     "BoundingBoxMeasurement",
     "BriefExtraction",
