@@ -26,7 +26,7 @@ class ProjectInfo(Schema):
     id: str = Field(min_length=1, max_length=128)
     name: str = Field(min_length=1, max_length=256)
     units: Literal["mm"] = "mm"
-    north_angle_deg: FiniteFloat = Field(default=0, ge=0, lt=360)
+    north_angle_deg: FiniteFloat | None = Field(default=None, ge=0, lt=360)
 
 
 class ApartmentConstraint(Schema):

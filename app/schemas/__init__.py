@@ -29,6 +29,12 @@ from app.schemas.plan import (
     WindowGeometry,
 )
 from app.schemas.review import ErrorBody, ErrorResponse, ReviewResponse
+from app.schemas.uncertainty import (
+    Uncertainty,
+    UncertaintyDraft,
+    UncertaintyExtraction,
+    UncertaintyReport,
+)
 
 __all__ = [
     "UNKNOWN",
@@ -54,6 +60,10 @@ __all__ = [
     "RoomGeometry",
     "RoomRequirement",
     "StructuredBrief",
+    "Uncertainty",
+    "UncertaintyDraft",
+    "UncertaintyExtraction",
+    "UncertaintyReport",
     "WallGeometry",
     "WindowGeometry",
 ]

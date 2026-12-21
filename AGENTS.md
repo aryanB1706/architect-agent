@@ -197,7 +197,8 @@ Implemented:
 - Dockerfile, Caddyfile, Compose file, tooling config.
 - `tests/fixtures/sample_plan.json`, health/API/schema tests, and database integration tests.
 - Brief Analyst Agent (`app/agents/brief_extractor.py`), shared LangChain/Groq gateway (`app/agents/llm.py`) with structured Pydantic output, transient retries, one validation repair attempt, and token usage accounting, versioned extraction prompt, extended `StructuredBrief` schema, and mocked-LLM unit tests.
+- Uncertainty Detection Agent (`app/agents/uncertainty.py`) with deterministic checks for missing north/scale/sill heights, ambiguous room usage, conflicting adjacency/numeric constraints, brief-versus-plan conflicts, unsupported assumptions, and unknowns; optional semantic LLM pass, clarification questions, `Uncertainty`/`UncertaintyReport` schemas, and unit tests.
 
 Not implemented (docstring stubs only):
 
-- Geometry metrics, evidence builder, uncertainty detection, specialist agents, coordinator, conflict resolver, LangGraph graph, repositories, report/trace APIs, background runner, and automatic queued-run processing.
+- Geometry metrics, evidence builder, specialist agents, coordinator, conflict resolver, LangGraph graph, repositories, report/trace APIs, background runner, and automatic queued-run processing.
