@@ -307,6 +307,39 @@ async def test_graph_propagates_synthesis_disagreements_to_shared_state() -> Non
 
 
 @pytest.mark.asyncio
+async def test_unresolved_medium_conflict_escalates_both_findings_for_human_approval() -> None:
+    privacy_finding = make_finding("privacy", "privacy", severity="medium")
+    daylight_finding = make_finding("daylight", "daylight", severity="medium")
+    disagreement = AgentDisagreement(
+        id="DIS-ESC-1",
+        description="Unresolved conflict between privacy and daylight.",
+        finding_ids=[privacy_finding.id, daylight_finding.id],
+        evidence_ids=["EV-privacy-001", "EV-daylight-001"],
+        tradeoff="Privacy versus natural light.",
+        alternatives=["Add louvers", "Keep clear glazing"],
+        resolution_status="unresolved",
+        resolution_summary="Client decision required.",
+    )
+    dependencies = make_dependencies(
+        findings={"privacy": privacy_finding, "daylight": daylight_finding},
+        disagreements=[disagreement],
+    )
+    run_id = uuid4()
+    graph = build_review_graph(dependencies=dependencies, checkpointer=InMemorySaver())
+
+    paused = await graph.ainvoke(
+        create_initial_review_state(run_id, read_plan()),
+        config=review_config(run_id),
+    )
+
+    assert paused["status"] == "awaiting_approval"
+    assert {item["finding_id"] for item in paused["approval_queue"]} == {
+        privacy_finding.id,
+        daylight_finding.id,
+    }
+
+
+@pytest.mark.asyncio
 async def test_invalid_approval_resume_payload_fails_cleanly() -> None:
     finding = make_finding("daylight", "daylight", severity="high")
     dependencies = make_dependencies(findings={"daylight": finding})

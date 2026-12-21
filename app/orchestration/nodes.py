@@ -292,12 +292,23 @@ def create_workflow_nodes(dependencies: GraphDependencies) -> dict[str, Any]:
 
     async def approval_queue_node(state: ReviewState) -> dict[str, Any]:
         async def execute() -> dict[str, Any]:
+            escalated_finding_ids = {
+                str(finding_id)
+                for disagreement in state.get("agent_disagreements", [])
+                if disagreement.get("escalated")
+                or disagreement.get("resolution_status") == "unresolved"
+                for finding_id in disagreement.get("finding_ids", [])
+            }
             queue: list[dict[str, Any]] = []
             for raw_finding in state.get("specialist_findings", []):
                 finding = AgentFinding.model_validate(raw_finding)
                 if finding.grounding_status != "supported":
                     continue
-                if finding.severity in {"critical", "high"} or finding.requires_human_approval:
+                if (
+                    finding.severity in {"critical", "high"}
+                    or finding.requires_human_approval
+                    or finding.id in escalated_finding_ids
+                ):
                     queue.append(
                         {
                             "finding_id": finding.id,
