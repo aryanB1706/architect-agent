@@ -2,7 +2,7 @@
 
 Agentic AI architectural design review system. Rkitect AI accepts a structured JSON geometry plan and design brief, runs deterministic geometry analysis, coordinates five specialist review agents (circulation, daylight, privacy, furniture clearances, adjacency), detects uncertainty and contradictions, resolves cross-agent conflicts, pauses for human approval on major recommendations, and produces an evidence-grounded report with persistent state and execution traces.
 
-**Status:** architecture scaffold with the PostgreSQL persistence layer, Brief Analyst Agent, and Uncertainty Detection Agent implemented. Settings, health endpoint, SQLAlchemy 2.0 models, async sessions, transaction helpers, the initial Alembic migration, the shared LangChain/Groq gateway, structured brief extraction, and uncertainty detection exist. Remaining pipeline modules are docstring stubs and are not implemented yet.
+**Status:** architecture scaffold with the PostgreSQL persistence layer, deterministic geometry tools, Brief Analyst Agent, and Uncertainty Detection Agent implemented. Settings, health endpoint, SQLAlchemy 2.0 models, async sessions, transaction helpers, the initial Alembic migration, the shared LangChain/Groq gateway, structured brief extraction, uncertainty detection, geometry measurement/validation tools, evidence generation, and LangChain geometry tool adapters exist. Remaining pipeline modules are docstring stubs and are not implemented yet.
 
 ## Scope
 
@@ -74,7 +74,7 @@ flowchart TD
 
 1. **Ingest and validate** - Validate the JSON plan with Pydantic v2, enforce `MAX_PLAN_BYTES`, reject unsupported schema versions, compute `plan_hash`, create the `reviews` row, and use `run_id` as the graph thread ID.
 2. **Brief extraction** - The Brief Analyst Agent calls Groq through the shared LangChain gateway with Pydantic structured output. It extracts required rooms and purposes, client preferences, functional requirements, apartment constraints, furniture requirements, success criteria, assumptions, unknowns, and source references while preserving the original brief verbatim. Missing details are marked `unknown`; malformed output gets one validation repair attempt and transient errors are retried with backoff. Extraction failure falls back to deterministic parsing and records an uncertainty.
-3. **Geometry analysis** - Shapely computes room areas, wall lengths, opening widths, window-to-floor ratios, room depth, clearances, adjacency graphs, door access, and line-of-sight proxies. Outputs become `Evidence` records.
+3. **Geometry analysis** - Deterministic Shapely tools in `app/geometry/tools.py` compute room dimensions and areas, same-level room adjacency, door connections, declared window information, furniture clearances, and plan geometry validity. Measurements carry explicit units and become deterministic `Evidence` records; missing or invalid inputs produce warnings and unsupported flags instead of estimates. LangChain `StructuredTool` wrappers in `app/orchestration/geometry_tools.py` expose these tools to agents. Additional metrics such as wall lengths, window-to-floor ratios, and line-of-sight proxies remain planned.
 4. **Uncertainty and contradiction detection** - Deterministic checks catch missing north angle, missing drawing scale/units, missing window sill heights, unresolved room references, conflicting adjacency or numeric constraints, ambiguous room usage, and brief-versus-plan conflicts. An optional LLM semantic pass reviews brief, structured brief, constraints, and plan data for additional missing, ambiguous, contradictory, unsupported, or clarification-required items. Each uncertainty records description, type, impact, confidence, clarification question, and source references; clarification questions are surfaced before high-confidence analysis. Each item carries source references.
 5. **Specialist fan-out** - LangGraph `Send` dispatches five agents with scoped evidence, the structured brief, and relevant uncertainties. Each returns Pydantic-validated findings with evidence IDs.
 6. **Coordination** - The coordinator validates grounding, normalizes, deduplicates, and detects cross-agent conflicts.
@@ -108,11 +108,27 @@ Every evidence record is immutable and ID-addressable:
   "provenance": {
     "schema_version": "1.0",
     "plan_hash": "sha256:...",
-    "engine": "app.geometry.metrics@0.1.0"
+    "engine": "app.geometry.tools@0.1.0"
   },
   "limitations": ["Proxy only; does not model external obstruction or sky exposure."]
 }
 ```
+
+`EvidenceBuilder` in `app/geometry/evidence_builder.py` derives deterministic evidence IDs from the canonical plan hash and measurement identity, so the same raw or validated plan produces the same evidence IDs.
+
+### Deterministic geometry tools
+
+| Tool | Behavior | Evidence categories |
+|---|---|---|
+| `get_room_dimensions` | Axis-aligned width and depth of a room polygon in `mm`, with bounding box. | `geometry` |
+| `calculate_room_area` | Planar room polygon area in `mm^2`. | `geometry` |
+| `get_adjacent_rooms` | Same-level rooms sharing a positive-length boundary, with shared lengths. Point contact is excluded. | `adjacency` |
+| `get_room_connections` | Doors whose `connects` field includes the room, reporting the other space and door width. | `circulation` |
+| `get_window_information` | Windows explicitly declared in the plan, optionally filtered by room. Missing height/sill data is reported as `None` with warnings; missing north remains `None`; no window locations are inferred. | `daylight`, `geometry` |
+| `calculate_furniture_clearance` | Minimum planar distance from a furniture footprint to its room boundary, containment check, and comparison with `required_clearance_mm` when supplied. | `furniture_clearances` |
+| `validate_plan_geometry` | Pydantic schema validation plus room polygon validity, same-level overlaps, opening attachment/width fit on walls, furniture containment, and missing orientation or optional dimensions. | `geometry` |
+
+All tools accept a validated `ApartmentPlan` or raw plan mapping and return typed results with `supported`, `warnings`, `calculation` (including `unsupported`), and `evidence`. Missing or invalid core inputs fail explicitly rather than producing guessed measurements; missing optional requirements keep usable measurements but mark the affected calculation unsupported. `build_geometry_tools()` returns JSON-serializable LangChain `StructuredTool` adapters named exactly after the seven tools.
 
 Grounding rules:
 
@@ -226,11 +242,11 @@ All coordinates and lengths are in millimetres. Room and furniture polygons are 
 │   ├── api/v1/                      # FastAPI routers: reviews, approvals, traces
 │   ├── core/                        # Settings (implemented), logging, errors, security
 │   ├── schemas/                     # Pydantic v2: plan, brief, evidence, findings, review, trace
-│   ├── geometry/                    # Deterministic metrics and evidence builder
+│   ├── geometry/                    # Deterministic geometry tools, metrics, evidence builder
 │   ├── agents/                      # LLM gateway, brief extraction, uncertainty, coordinator, resolver
 │   │   ├── specialists/             # circulation, daylight, privacy, furniture_clearances, adjacency
 │   │   └── prompts/                 # Versioned prompt templates
-│   ├── orchestration/               # LangGraph state, graph, nodes, routing, checkpointer
+│   ├── orchestration/               # LangGraph state, graph, nodes, routing, checkpointer, geometry adapters
 │   ├── db/                          # SQLAlchemy base (implemented), session, models, repositories
 │   ├── services/                    # Review, approval, trace, grounding, runner services
 │   └── observability/               # Trace events and structured telemetry
@@ -322,7 +338,7 @@ No default test run should require network access or a Groq API key.
 ## Roadmap
 
 1. Pydantic plan, brief, evidence, finding, and report schemas.
-2. Deterministic geometry metrics and evidence builder with unit tests.
+2. Deterministic geometry metrics and evidence builder with unit tests (core geometry tools, validation, evidence generation, and LangChain adapters implemented; additional proxy metrics remain).
 3. Groq gateway, brief extraction, and uncertainty/contradiction detection.
 4. Five specialist agents and grounding validator.
 5. Coordinator, conflict detection, and conflict resolution.

@@ -29,13 +29,13 @@ Rkitect AI is a production-minded agentic architectural design review system. In
 | `app/schemas` | Pydantic, standard library | DB, LLM, FastAPI, geometry libraries |
 | `app/geometry` | Shapely, schemas, standard library | LLM, DB, FastAPI |
 | `app/agents` | Schemas, evidence models, `app/agents/llm.py` | DB sessions, FastAPI request objects, raw SQL |
-| `app/orchestration` | Agents, services, schemas, LangGraph | Raw SQL, direct Groq calls |
+| `app/orchestration` | Agents, geometry, services, schemas, LangGraph | Raw SQL, direct Groq calls |
 | `app/services` | Orchestration, repositories, schemas | FastAPI `Request`/`Response`, direct LLM calls |
 | `app/api` | Services, schemas, core dependencies | Direct DB queries, direct LLM calls |
 | `app/db` | SQLAlchemy, Alembic, schemas | FastAPI, LLM, agent logic |
 | `app/observability` | structlog, schemas, standard library | Domain decisions |
 
-Dependency direction is one-way: `api -> services -> orchestration -> agents -> schemas` and `services -> db`. Do not create cycles.
+Dependency direction is one-way: `api -> services -> orchestration -> agents -> schemas`, `orchestration -> geometry -> schemas`, and `services -> db`. Do not create cycles.
 
 ## Coding rules
 
@@ -198,7 +198,8 @@ Implemented:
 - `tests/fixtures/sample_plan.json`, health/API/schema tests, and database integration tests.
 - Brief Analyst Agent (`app/agents/brief_extractor.py`), shared LangChain/Groq gateway (`app/agents/llm.py`) with structured Pydantic output, transient retries, one validation repair attempt, and token usage accounting, versioned extraction prompt, extended `StructuredBrief` schema, and mocked-LLM unit tests.
 - Uncertainty Detection Agent (`app/agents/uncertainty.py`) with deterministic checks for missing north/scale/sill heights, ambiguous room usage, conflicting adjacency/numeric constraints, brief-versus-plan conflicts, unsupported assumptions, and unknowns; optional semantic LLM pass, clarification questions, `Uncertainty`/`UncertaintyReport` schemas, and unit tests.
+- Deterministic geometry tools (`app/geometry/tools.py`) for room dimensions, room area, same-level adjacency, door connections, declared window information, furniture clearance, and plan geometry validation; unit-bearing measurements, explicit unsupported/warning flags, deterministic evidence via `EvidenceBuilder` (`app/geometry/evidence_builder.py`), evidence and geometry schemas (`app/schemas/evidence.py`, `app/schemas/geometry.py`), LangChain `StructuredTool` adapters (`app/orchestration/geometry_tools.py`), and unit tests.
 
 Not implemented (docstring stubs only):
 
-- Geometry metrics, evidence builder, specialist agents, coordinator, conflict resolver, LangGraph graph, repositories, report/trace APIs, background runner, and automatic queued-run processing.
+- Specialist agents, coordinator, conflict resolver, LangGraph graph, repositories, report/trace APIs, background runner, and automatic queued-run processing.
