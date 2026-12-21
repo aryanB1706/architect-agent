@@ -11,6 +11,7 @@ from pydantic import Field, FiniteFloat, model_validator
 from app.schemas.base import Schema
 
 Severity = Literal["critical", "high", "medium", "low"]
+FindingType = Literal["verified", "potential_risk"]
 FindingCategory = Literal[
     "circulation",
     "daylight",
@@ -42,12 +43,19 @@ class AgentFinding(Schema):
     confidence: FiniteFloat = Field(ge=0, le=1)
     requires_human_approval: bool
     assumptions: list[str] = Field(default_factory=list, max_length=100)
+    finding_type: FindingType = "potential_risk"
     grounding_status: Literal["supported", "unsupported"]
 
     @model_validator(mode="after")
     def high_severity_requires_approval(self) -> AgentFinding:
         if self.severity in {"critical", "high"} and not self.requires_human_approval:
             raise ValueError("critical and high findings require human approval")
+        return self
+
+    @model_validator(mode="after")
+    def unsupported_findings_are_not_verified(self) -> AgentFinding:
+        if self.finding_type == "verified" and self.grounding_status == "unsupported":
+            raise ValueError("unsupported findings cannot be marked as verified")
         return self
 
 

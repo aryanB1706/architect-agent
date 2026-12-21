@@ -39,6 +39,8 @@ _TRANSIENT_ERRORS: tuple[type[BaseException], ...] = (
 
 _MAX_ERROR_CHARS = 2000
 
+_JSON_SCHEMA_MODELS = frozenset({"openai/gpt-oss-20b", "openai/gpt-oss-120b"})
+
 
 @dataclass(frozen=True, slots=True)
 class LLMUsage:
@@ -97,7 +99,14 @@ class LLMGateway:
     ) -> StructuredLLMResult[T]:
         """Invoke the LLM for a Pydantic model, with one validation repair attempt."""
         model = self._get_chat_model()
-        runnable = model.with_structured_output(output_schema, include_raw=True)
+        structured_kwargs: dict[str, Any] = {}
+        if self._settings.groq_model in _JSON_SCHEMA_MODELS:
+            structured_kwargs = {"method": "json_schema", "strict": True}
+        runnable = model.with_structured_output(
+            output_schema,
+            include_raw=True,
+            **structured_kwargs,
+        )
         started = time.perf_counter()
 
         output, raw, error, first_attempts = await self._run_once(

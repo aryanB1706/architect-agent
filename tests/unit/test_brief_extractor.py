@@ -45,6 +45,7 @@ class FakeChatModel:
         self.runnable = FakeRunnable(responses)
         self.requested_schema: Any = None
         self.include_raw: bool | None = None
+        self.kwargs: dict[str, Any] = {}
 
     def with_structured_output(
         self,
@@ -55,6 +56,7 @@ class FakeChatModel:
     ) -> FakeRunnable:
         self.requested_schema = schema
         self.include_raw = include_raw
+        self.kwargs = dict(kwargs)
         return self.runnable
 
 
@@ -329,3 +331,17 @@ def test_room_purpose_none_is_normalized_to_unknown() -> None:
 def test_brief_extraction_rejects_wrong_field_types() -> None:
     with pytest.raises(ValidationError):
         BriefExtraction.model_validate({"required_rooms": "two bedrooms"})
+
+
+async def test_gpt_oss_uses_strict_json_schema_structured_output() -> None:
+    model = FakeChatModel([make_structured_response({"required_rooms": []})])
+    settings = Settings(llm_max_retries=2, groq_model="openai/gpt-oss-120b")
+    gateway = LLMGateway(settings=settings, chat_model=model)  # type: ignore[arg-type]
+
+    result = await gateway.structured(
+        output_schema=BriefExtraction,
+        messages=[HumanMessage(content="hello")],
+    )
+
+    assert result.output.required_rooms == []
+    assert model.kwargs == {"method": "json_schema", "strict": True}

@@ -28,14 +28,14 @@ Rkitect AI is a production-minded agentic architectural design review system. In
 |---|---|---|
 | `app/schemas` | Pydantic, standard library | DB, LLM, FastAPI, geometry libraries |
 | `app/geometry` | Shapely, schemas, standard library | LLM, DB, FastAPI |
-| `app/agents` | Schemas, evidence models, `app/agents/llm.py` | DB sessions, FastAPI request objects, raw SQL |
+| `app/agents` | Schemas, evidence models, `app/agents/llm.py`, deterministic geometry evidence/tools | DB sessions, FastAPI request objects, raw SQL |
 | `app/orchestration` | Agents, geometry, services, schemas, LangGraph | Raw SQL, direct Groq calls |
 | `app/services` | Orchestration, repositories, schemas | FastAPI `Request`/`Response`, direct LLM calls |
 | `app/api` | Services, schemas, core dependencies | Direct DB queries, direct LLM calls |
 | `app/db` | SQLAlchemy, Alembic, schemas | FastAPI, LLM, agent logic |
 | `app/observability` | structlog, schemas, standard library | Domain decisions |
 
-Dependency direction is one-way: `api -> services -> orchestration -> agents -> schemas`, `orchestration -> geometry -> schemas`, and `services -> db`. Do not create cycles.
+Dependency direction is one-way: `api -> services -> orchestration -> agents -> schemas`, `agents -> geometry -> schemas`, `orchestration -> geometry -> schemas`, and `services -> db`. Do not create cycles.
 
 ## Coding rules
 
@@ -57,7 +57,8 @@ Dependency direction is one-way: `api -> services -> orchestration -> agents -> 
 
 - Evidence IDs are deterministic within a plan hash and unique across runs. Never reuse an ID from another run.
 - Evidence includes `id`, `category`, `subject_ids`, `metric`, `value`, `unit`, `method`, `provenance`, and `limitations`.
-- Findings include `id`, `agent`, `category`, `severity`, `title`, `claim`, `evidence_ids`, `recommendation`, `confidence`, `requires_human_approval`, `assumptions`, and `grounding_status`.
+- Findings include `id`, `agent`, `category`, `severity`, `title`, `claim`, `evidence_ids`, `recommendation`, `confidence`, `requires_human_approval`, `assumptions`, `finding_type`, and `grounding_status`.
+- Findings distinguish `verified` conditions from `potential_risk` findings; proxy, assumption-based, or insufficient-data findings use `potential_risk`.
 - Findings with missing, unknown, or category-mismatched evidence are marked `unsupported` and excluded from approved recommendations.
 - Contradictions must reference both sides: brief claim, constraint, or evidence IDs.
 - Uncertainty records distinguish missing data, ambiguous interpretation, and unverified assumptions.
@@ -199,7 +200,9 @@ Implemented:
 - Brief Analyst Agent (`app/agents/brief_extractor.py`), shared LangChain/Groq gateway (`app/agents/llm.py`) with structured Pydantic output, transient retries, one validation repair attempt, and token usage accounting, versioned extraction prompt, extended `StructuredBrief` schema, and mocked-LLM unit tests.
 - Uncertainty Detection Agent (`app/agents/uncertainty.py`) with deterministic checks for missing north/scale/sill heights, ambiguous room usage, conflicting adjacency/numeric constraints, brief-versus-plan conflicts, unsupported assumptions, and unknowns; optional semantic LLM pass, clarification questions, `Uncertainty`/`UncertaintyReport` schemas, and unit tests.
 - Deterministic geometry tools (`app/geometry/tools.py`) for room dimensions, room area, same-level adjacency, door connections, declared window information, furniture clearance, and plan geometry validation; unit-bearing measurements, explicit unsupported/warning flags, deterministic evidence via `EvidenceBuilder` (`app/geometry/evidence_builder.py`), evidence and geometry schemas (`app/schemas/evidence.py`, `app/schemas/geometry.py`), LangChain `StructuredTool` adapters (`app/orchestration/geometry_tools.py`), and unit tests.
+- Category-scoped deterministic evidence collectors (`app/geometry/specialist_evidence.py`) for circulation, daylight, privacy, furniture clearances, and adjacency; they call only geometry tools/evidence builder and never invoke LLMs.
+- Five specialist review agents (`app/agents/specialists/`) sharing `SpecialistAgent` (`base.py`) and the Groq gateway, with versioned category-specific prompts (`app/agents/prompts/specialists.py`), deterministic plan-scoped finding IDs, evidence-ID/category grounding checks, explicit assumption labels, `verified`/`potential_risk` classification, configured approval enforcement, and mocked-LLM unit tests.
 
 Not implemented (docstring stubs only):
 
-- Specialist agents, coordinator, conflict resolver, LangGraph graph, repositories, report/trace APIs, background runner, and automatic queued-run processing.
+- Coordinator, conflict resolver, service-level grounding integration, LangGraph graph, repositories, report/trace APIs, background runner, and automatic queued-run processing.
