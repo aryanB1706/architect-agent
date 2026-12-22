@@ -338,8 +338,6 @@ python -m scripts.demo_live_workflow
 python -m scripts.demo_api_walkthrough
 ```
 
-[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) is the five-minute live demonstration runbook with pre-flight checks, exact commands, expected outputs, and troubleshooting.
-
 ## Deployment (HTTPS)
 
 ### Render (managed PostgreSQL + HTTPS endpoint)

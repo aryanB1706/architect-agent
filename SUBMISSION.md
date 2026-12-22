@@ -11,7 +11,7 @@ decisions, and execution traces.
 **Live API:** https://rkitect-ai.onrender.com
 **API docs:** [OpenAPI](docs/openapi.json) | [Postman](docs/postman_collection.json) | [Testing guide](docs/API_TESTING.md)
 **Architecture:** [PDF](docs/architecture-diagram.pdf) | [PNG](docs/architecture-diagram.png) | [SVG](docs/architecture-diagram.svg)
-**Demo:** live five-minute walkthrough on request, runbook in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)
+**Demo:** live five-minute walkthrough on request
 **Evidence:** [tests](tests/) | [evaluation dataset](tests/fixtures/safety_evaluation_dataset.json) | [development log](docs/DEVELOPMENT_LOG.md) | [AGENTS.md](AGENTS.md)
 
 ---
@@ -199,9 +199,8 @@ full list of codes is in [`docs/API_TESTING.md`](docs/API_TESTING.md).
 
 ## 4. Demo
 
-I will give a live five-minute walkthrough on request. The runbook with exact
-commands, narration points, and expected output is in
-[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
+I will give a live five-minute walkthrough on request. I will run the commands
+live and explain each stage as it runs.
 
 The walkthrough covers:
 
@@ -341,7 +340,6 @@ definition of done, and the current scaffold status.
 - [`docs/RENDER_DEPLOYMENT.md`](docs/RENDER_DEPLOYMENT.md): Render runbook,
   environment checklist, and 72-hour notes.
 - [`docs/API_TESTING.md`](docs/API_TESTING.md): API testing guide.
-- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md): five-minute demo runbook.
 - [`docs/ARCHITECTURE_DIAGRAM.md`](docs/ARCHITECTURE_DIAGRAM.md): diagram notes.
 
 ### Known limitations
