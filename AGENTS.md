@@ -206,6 +206,8 @@ Implemented:
 - Repository layer (`app/db/repositories.py`) and the workflow runner (`app/services/runner.py`) that persist review status, structured brief, uncertainties, specialist findings, synthesis, approval queue, decisions, and traces idempotently from graph state.
 - Trace retrieval API/service (`app/api/v1/traces.py`, `app/services/trace_service.py`) and structured logging with mandatory secret/prompt/reasoning redaction (`app/core/logging.py`, `app/observability/tracing.py`).
 - Unit tests for persistence, retrieval, and redaction plus a PostgreSQL integration test covering the full workflow, approval decision, and retrieval path.
+- Compact two-bedroom workflow demonstration (`scripts/demo_workflow.py`, `scripts/demo_deterministic_checks.py`, `scripts/demo_live_workflow.py`) with an original CC0-1.0 structured-plan fixture (`tests/fixtures/demo_compact_two_bedroom.json`), regression tests (`tests/unit/test_demo_workflow.py`), and the written report `docs/DEMO.md`.
+- Safety evaluation dataset (`tests/fixtures/safety_evaluation_dataset.json`) with sample briefs and expected safety behaviours, executed deterministically with mocked LLM responses by `tests/unit/test_safety_evaluation_dataset.py` for unsupported claims, missing dimensions, contradictory constraints, low-confidence findings, agent disagreements, and human approval requirements.
 
 Still not implemented:
 

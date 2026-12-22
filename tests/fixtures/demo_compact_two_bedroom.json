@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "id": "demo-compact-two-bedroom",
+    "name": "Compact two-bedroom work-from-home apartment",
+    "units": "mm"
+  },
+  "brief": {
+    "text": "Design a compact two-bedroom apartment for a couple who work from home and occasionally host parents. The living room should feel open, the kitchen should be visually connected but not fully exposed, and the primary bedroom should feel private. Maximise storage without making circulation feel narrow. The apartment area is approximately 92 sq m. North direction is not supplied. The plan labels one room as Bedroom 2 / Study. The client requests both an eight-seat dining table and an open-feeling living room. The drawing scale may be missing or unreliable. No information is supplied about window sill heights or neighbouring buildings.",
+    "goals": [
+      "Keep the living room open",
+      "Keep the kitchen visually connected without full exposure",
+      "Make the primary bedroom private",
+      "Maximise storage while keeping circulation wide"
+    ],
+    "assumptions": [
+      "Neighbouring buildings do not overlook the apartment; no survey data was supplied."
+    ]
+  },
+  "levels": [
+    {
+      "id": "L1",
+      "elevation_mm": 0,
+      "rooms": [
+        {
+          "id": "room-living",
+          "name": "Living",
+          "type": "living",
+          "polygon": [[0, 0], [7500, 0], [7500, 5100], [7300, 5100], [7300, 5000], [0, 5000]]
+        },
+        {
+          "id": "room-kitchen",
+          "name": "Kitchen",
+          "type": "kitchen",
+          "polygon": [[7500, 0], [10900, 0], [10900, 3000], [7500, 3000]]
+        },
+        {
+          "id": "room-hall",
+          "name": "Hall",
+          "type": "circulation",
+          "polygon": [[7500, 3000], [10900, 3000], [10900, 5000], [7500, 5000]]
+        },
+        {
+          "id": "room-bath",
+          "name": "Bathroom",
+          "type": "bathroom",
+          "polygon": [[10900, 3000], [13300, 3000], [13300, 6000], [10900, 6000]]
+        },
+        {
+          "id": "room-bedroom-2",
+          "name": "Bedroom 2 / Study",
+          "type": "bedroom",
+          "polygon": [[7500, 5000], [10900, 5000], [10900, 8400], [7500, 8400]]
+        },
+        {
+          "id": "room-primary",
+          "name": "Primary bedroom",
+          "type": "bedroom",
+          "polygon": [[0, 5000], [4800, 5000], [4800, 8900], [0, 8900]]
+        }
+      ],
+      "walls": [
+        { "id": "wall-south", "start": [0, 0], "end": [13300, 0], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-west", "start": [0, 0], "end": [0, 8900], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-north-primary", "start": [0, 8900], "end": [4800, 8900], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-east-primary", "start": [4800, 8900], "end": [4800, 5000], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-living-primary", "start": [0, 5000], "end": [4800, 5000], "thickness_mm": 120, "type": "interior" },
+        { "id": "wall-living-north", "start": [4800, 5000], "end": [7500, 5000], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-living-east", "start": [7500, 0], "end": [7500, 5000], "thickness_mm": 120, "type": "interior" },
+        { "id": "wall-kitchen-hall", "start": [7500, 3000], "end": [10900, 3000], "thickness_mm": 120, "type": "interior" },
+        { "id": "wall-kitchen-east", "start": [10900, 0], "end": [10900, 3000], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-hall-bedroom2", "start": [7500, 5000], "end": [10900, 5000], "thickness_mm": 120, "type": "interior" },
+        { "id": "wall-hall-bath", "start": [10900, 3000], "end": [10900, 5000], "thickness_mm": 120, "type": "interior" },
+        { "id": "wall-bath-bedroom2", "start": [10900, 5000], "end": [10900, 6000], "thickness_mm": 120, "type": "interior" },
+        { "id": "wall-south-bath", "start": [10900, 3000], "end": [13300, 3000], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-east-bath", "start": [13300, 3000], "end": [13300, 6000], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-north-bath", "start": [10900, 6000], "end": [13300, 6000], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-east-bedroom2", "start": [10900, 6000], "end": [10900, 8400], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-north-bedroom2", "start": [7500, 8400], "end": [10900, 8400], "thickness_mm": 200, "type": "exterior" },
+        { "id": "wall-west-bedroom2", "start": [7500, 5000], "end": [7500, 8400], "thickness_mm": 200, "type": "exterior" }
+      ],
+      "doors": [
+        {
+          "id": "door-entry",
+          "type": "entry",
+          "wall_id": "wall-south",
+          "position": [2000, 0],
+          "width_mm": 1000,
+          "connects": ["exterior", "room-living"]
+        },
+        {
+          "id": "door-living-kitchen",
+          "type": "interior",
+          "wall_id": "wall-living-east",
+          "position": [7500, 1200],
+          "width_mm": 1800,
+          "connects": ["room-living", "room-kitchen"]
+        },
+        {
+          "id": "door-living-hall",
+          "type": "interior",
+          "wall_id": "wall-living-east",
+          "position": [7500, 4200],
+          "width_mm": 900,
+          "connects": ["room-living", "room-hall"]
+        },
+        {
+          "id": "door-living-primary",
+          "type": "interior",
+          "wall_id": "wall-living-primary",
+          "position": [2400, 5000],
+          "width_mm": 900,
+          "connects": ["room-living", "room-primary"]
+        },
+        {
+          "id": "door-hall-bedroom2",
+          "type": "interior",
+          "wall_id": "wall-hall-bedroom2",
+          "position": [9000, 5000],
+          "width_mm": 800,
+          "connects": ["room-hall", "room-bedroom-2"]
+        },
+        {
+          "id": "door-hall-bath",
+          "type": "interior",
+          "wall_id": "wall-hall-bath",
+          "position": [10900, 4000],
+          "width_mm": 700,
+          "connects": ["room-hall", "room-bath"]
+        }
+      ],
+      "windows": [
+        {
+          "id": "win-living-south",
+          "room_id": "room-living",
+          "wall_id": "wall-south",
+          "position": [3500, 0],
+          "width_mm": 1800,
+          "orientation_deg": 180
+        },
+        {
+          "id": "win-primary-north",
+          "room_id": "room-primary",
+          "wall_id": "wall-north-primary",
+          "position": [2400, 8900],
+          "width_mm": 1500,
+          "orientation_deg": 0
+        },
+        {
+          "id": "win-bedroom2-north",
+          "room_id": "room-bedroom-2",
+          "wall_id": "wall-north-bedroom2",
+          "position": [9000, 8400],
+          "width_mm": 1200,
+          "orientation_deg": 0
+        }
+      ],
+      "furniture": [
+        {
+          "id": "furn-sofa",
+          "room_id": "room-living",
+          "type": "sofa",
+          "footprint": [[500, 500], [3000, 500], [3000, 1400], [500, 1400]],
+          "required_clearance_mm": 600
+        },
+        {
+          "id": "furn-dining-table",
+          "room_id": "room-living",
+          "type": "dining_table_8_seat",
+          "footprint": [[3200, 3800], [5600, 3800], [5600, 4800], [3200, 4800]],
+          "required_clearance_mm": 900
+        },
+        {
+          "id": "furn-bed-primary",
+          "room_id": "room-primary",
+          "type": "bed",
+          "footprint": [[1200, 5900], [2800, 5900], [2800, 7700], [1200, 7700]],
+          "required_clearance_mm": 700
+        },
+        {
+          "id": "furn-desk-bedroom2",
+          "room_id": "room-bedroom-2",
+          "type": "desk",
+          "footprint": [[8200, 5600], [9600, 5600], [9600, 6300], [8200, 6300]],
+          "required_clearance_mm": 600
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    { "id": "C1", "type": "min_clearance", "target": "furn-dining-table", "value": 900, "unit": "mm", "priority": "high", "source": "brief" },
+    { "id": "C2", "type": "min_clearance", "target": "furn-sofa", "value": 600, "unit": "mm", "priority": "high", "source": "brief" },
+    { "id": "C3", "type": "min_window_to_floor_ratio", "target": "room-living", "value": 0.125, "unit": "ratio", "priority": "medium", "source": "brief" },
+    { "id": "C4", "type": "apartment_area", "target": "apartment", "value": 92, "unit": "sqm", "priority": "medium", "source": "brief" }
+  ],
+  "adjacency_requirements": [
+    { "id": "A1", "room_a": "room-kitchen", "room_b": "room-living", "relation": "required", "priority": "high", "source": "brief" },
+    { "id": "A2", "room_a": "room-primary", "room_b": "room-living", "relation": "prohibited_direct_access", "priority": "high", "source": "brief" },
+    { "id": "A3", "room_a": "room-bedroom-2", "room_b": "room-hall", "relation": "required", "priority": "medium", "source": "brief" }
+  ],
+  "metadata": {
+    "fixture_origin": "Original test fixture created for Rkitect AI; not derived from any third-party drawing.",
+    "license": "CC0-1.0 public-domain dedication for this fixture",
+    "drawing_scale": "unreliable",
+    "notes": "Demonstration plan for the compact two-bedroom work-from-home brief. Room polygons are a simple tiling except for a 200 x 100 mm living-room survey bump that makes the total match the brief's 92 sq m exactly; openings are illustrative.",
+    "assumptions": [
+      "Neighbouring buildings are assumed not to overlook the apartment; no survey data was supplied."
+    ]
+  }
+}

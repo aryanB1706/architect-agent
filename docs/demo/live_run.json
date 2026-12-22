@@ -1,0 +1,890 @@
+{
+  "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+  "plan_fixture": "tests\\fixtures\\demo_compact_two_bedroom.json",
+  "paused_status": "awaiting_approval",
+  "final_status": "completed",
+  "plan_validation": {
+    "tool": "validate_plan_geometry",
+    "supported": true,
+    "warnings": [
+      "Project 'demo-compact-two-bedroom' omits north_angle_deg; orientation-dependent conclusions must not assume north.",
+      "Window 'win-living-south' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window.",
+      "Window 'win-primary-north' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window.",
+      "Window 'win-bedroom2-north' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window."
+    ],
+    "calculation": {
+      "tool": "validate_plan_geometry",
+      "method": "Validate the plan schema, construct Shapely room and footprint polygons, and check polygon validity, same-level room overlaps, opening attachment and width fit on referenced walls, furniture containment, and missing optional metadata.",
+      "formula": null,
+      "inputs": {
+        "schema_valid": true,
+        "level_count": 1,
+        "room_count": 6,
+        "door_count": 6,
+        "window_count": 3,
+        "furniture_count": 4,
+        "issue_count": 4,
+        "error_count": 0,
+        "warning_count": 4
+      },
+      "assumptions": [],
+      "unsupported": false,
+      "limitations": [
+        "Validation covers schema consistency, room polygon validity and overlaps, opening attachment and fit on referenced walls, furniture containment, and missing orientation or optional dimensions; it does not judge design quality or code compliance."
+      ],
+      "notes": []
+    },
+    "evidence": [
+      {
+        "id": "EV-GEOMETRY-1E45025A-6E738D",
+        "category": "geometry",
+        "subject_ids": [
+          "demo-compact-two-bedroom"
+        ],
+        "metric": "plan_geometry_valid",
+        "value": true,
+        "unit": "boolean",
+        "method": "Deterministic Pydantic schema validation plus Shapely polygon, opening, and containment checks.",
+        "provenance": {
+          "schema_version": "1.0",
+          "plan_hash": "sha256:1e45025aaa5dd020db7d73e42c824747e6296d11861378839482e827b5afceb2",
+          "engine": "app.geometry.tools@0.1.0"
+        },
+        "limitations": [
+          "Validation covers schema consistency, room polygon validity and overlaps, opening attachment and fit on referenced walls, furniture containment, and missing orientation or optional dimensions; it does not judge design quality or code compliance."
+        ]
+      },
+      {
+        "id": "EV-GEOMETRY-1E45025A-FFFB84",
+        "category": "geometry",
+        "subject_ids": [
+          "demo-compact-two-bedroom"
+        ],
+        "metric": "geometry_error_count",
+        "value": 0.0,
+        "unit": "count",
+        "method": "Count of geometry validation issues with severity 'error'.",
+        "provenance": {
+          "schema_version": "1.0",
+          "plan_hash": "sha256:1e45025aaa5dd020db7d73e42c824747e6296d11861378839482e827b5afceb2",
+          "engine": "app.geometry.tools@0.1.0"
+        },
+        "limitations": [
+          "Validation covers schema consistency, room polygon validity and overlaps, opening attachment and fit on referenced walls, furniture containment, and missing orientation or optional dimensions; it does not judge design quality or code compliance."
+        ]
+      },
+      {
+        "id": "EV-GEOMETRY-1E45025A-9133D4",
+        "category": "geometry",
+        "subject_ids": [
+          "demo-compact-two-bedroom"
+        ],
+        "metric": "geometry_warning_count",
+        "value": 4.0,
+        "unit": "count",
+        "method": "Count of geometry validation issues with severity 'warning'.",
+        "provenance": {
+          "schema_version": "1.0",
+          "plan_hash": "sha256:1e45025aaa5dd020db7d73e42c824747e6296d11861378839482e827b5afceb2",
+          "engine": "app.geometry.tools@0.1.0"
+        },
+        "limitations": [
+          "Validation covers schema consistency, room polygon validity and overlaps, opening attachment and fit on referenced walls, furniture containment, and missing orientation or optional dimensions; it does not judge design quality or code compliance."
+        ]
+      }
+    ],
+    "valid": true,
+    "plan_hash": "sha256:1e45025aaa5dd020db7d73e42c824747e6296d11861378839482e827b5afceb2",
+    "issue_count": 4,
+    "error_count": 0,
+    "warning_count": 4,
+    "issues": [
+      {
+        "code": "missing_north_angle",
+        "message": "Project 'demo-compact-two-bedroom' omits north_angle_deg; orientation-dependent conclusions must not assume north.",
+        "severity": "warning",
+        "subject_ids": [
+          "demo-compact-two-bedroom"
+        ]
+      },
+      {
+        "code": "incomplete_window_dimensions",
+        "message": "Window 'win-living-south' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window.",
+        "severity": "warning",
+        "subject_ids": [
+          "win-living-south",
+          "room-living"
+        ]
+      },
+      {
+        "code": "incomplete_window_dimensions",
+        "message": "Window 'win-primary-north' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window.",
+        "severity": "warning",
+        "subject_ids": [
+          "win-primary-north",
+          "room-primary"
+        ]
+      },
+      {
+        "code": "incomplete_window_dimensions",
+        "message": "Window 'win-bedroom2-north' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window.",
+        "severity": "warning",
+        "subject_ids": [
+          "win-bedroom2-north",
+          "room-bedroom-2"
+        ]
+      }
+    ]
+  },
+  "structured_brief": {
+    "required_rooms": [
+      {
+        "name": "Living room",
+        "purpose": "open living space",
+        "quantity": 1,
+        "source_references": [
+          "\"living room should feel open\""
+        ]
+      },
+      {
+        "name": "Kitchen",
+        "purpose": "visually connected to living room but not fully exposed",
+        "quantity": 1,
+        "source_references": [
+          "\"kitchen should be visually connected but not fully exposed\""
+        ]
+      },
+      {
+        "name": "Primary bedroom",
+        "purpose": "private bedroom",
+        "quantity": 1,
+        "source_references": [
+          "\"primary bedroom should feel private\""
+        ]
+      },
+      {
+        "name": "Bedroom 2 / Study",
+        "purpose": "secondary bedroom and study",
+        "quantity": 1,
+        "source_references": [
+          "\"plan labels one room as Bedroom 2 / Study\""
+        ]
+      }
+    ],
+    "client_preferences": [
+      "Keep the living room open",
+      "Keep the kitchen visually connected without full exposure",
+      "Make the primary bedroom private",
+      "Maximise storage while keeping circulation wide"
+    ],
+    "functional_requirements": [
+      "Couple works from home",
+      "Occasionally host parents",
+      "Two-bedroom apartment for a couple"
+    ],
+    "apartment_constraints": [
+      "Compact size",
+      "Approximate area 92 sq m",
+      "North direction not supplied",
+      "Drawing scale may be missing or unreliable",
+      "No information about window sill heights",
+      "No information about neighbouring buildings"
+    ],
+    "furniture_requirements": [
+      {
+        "item": "eight-seat dining table",
+        "room": "unknown",
+        "quantity": 1,
+        "requirements": [
+          "eight seats"
+        ],
+        "source_references": [
+          "\"client requests both an eight-seat dining table and an open-feeling living room\""
+        ]
+      }
+    ],
+    "success_criteria": [],
+    "assumptions": [
+      "Neighbouring buildings do not overlook the apartment; no survey data was supplied."
+    ],
+    "unknowns": [
+      "North orientation not supplied",
+      "Drawing scale reliability unknown",
+      "Window sill heights not supplied",
+      "Neighbouring building details not supplied",
+      "Success criteria not specified",
+      "success_criteria: unknown"
+    ],
+    "source_references": [
+      "\"compact two-bedroom apartment\"",
+      "\"couple who work from home and occasionally host parents\"",
+      "\"living room should feel open\"",
+      "\"kitchen should be visually connected but not fully exposed\"",
+      "\"primary bedroom should feel private\"",
+      "\"Maximise storage without making circulation feel narrow\"",
+      "\"apartment area is approximately 92 sq m\"",
+      "\"North direction is not supplied\"",
+      "\"plan labels one room as Bedroom 2 / Study\"",
+      "\"client requests both an eight-seat dining table and an open-feeling living room\"",
+      "\"drawing scale may be missing or unreliable\"",
+      "\"No information is supplied about window sill heights or neighbouring buildings\""
+    ],
+    "original_brief": "Design a compact two-bedroom apartment for a couple who work from home and occasionally host parents. The living room should feel open, the kitchen should be visually connected but not fully exposed, and the primary bedroom should feel private. Maximise storage without making circulation feel narrow. The apartment area is approximately 92 sq m. North direction is not supplied. The plan labels one room as Bedroom 2 / Study. The client requests both an eight-seat dining table and an open-feeling living room. The drawing scale may be missing or unreliable. No information is supplied about window sill heights or neighbouring buildings."
+  },
+  "uncertainties": [
+    {
+      "description": "North direction is missing from the plan; orientation-dependent daylight and privacy analysis cannot be confirmed.",
+      "type": "missing_information",
+      "impact": "high",
+      "confidence": 0.99,
+      "clarification_question": "What is the north direction (north angle in degrees) for the apartment plan?",
+      "source_references": [
+        "project.north_angle_deg"
+      ],
+      "id": "UNC-001"
+    },
+    {
+      "description": "Drawing scale may be unreliable based on the supplied plan metadata; dimension-based conclusions should be treated as provisional.",
+      "type": "ambiguous_requirement",
+      "impact": "high",
+      "confidence": 0.8,
+      "clarification_question": "Can you confirm the drawing scale and verify that the plan dimensions are reliable?",
+      "source_references": [
+        "metadata.drawing_scale"
+      ],
+      "id": "UNC-002"
+    },
+    {
+      "description": "A 8-seat dining table requirement may conflict with the open living space preference; a large table can dominate or obstruct the open living area.",
+      "type": "contradictory_requirement",
+      "impact": "high",
+      "confidence": 0.7,
+      "clarification_question": "Is a 8-seat dining table mandatory, or would a smaller or convertible table be acceptable to preserve the open living space?",
+      "source_references": [
+        "furniture_requirement:eight-seat dining table",
+        "original_brief"
+      ],
+      "id": "UNC-003"
+    },
+    {
+      "description": "Window sill heights are unavailable for: win-living-south, win-primary-north, win-bedroom2-north. Window heights are unavailable for: win-living-south, win-primary-north, win-bedroom2-north.",
+      "type": "missing_information",
+      "impact": "medium",
+      "confidence": 0.95,
+      "clarification_question": "What are the missing window dimensions (sill height, height) for windows win-living-south, win-primary-north, win-bedroom2-north?",
+      "source_references": [
+        "win-living-south",
+        "win-primary-north",
+        "win-bedroom2-north"
+      ],
+      "id": "UNC-004"
+    },
+    {
+      "description": "Room 'Bedroom 2 / Study' carries multiple potential uses, making its intended purpose ambiguous.",
+      "type": "ambiguous_requirement",
+      "impact": "medium",
+      "confidence": 0.9,
+      "clarification_question": "Which primary use should 'Bedroom 2 / Study' have (for example bedroom, study, or guest room)?",
+      "source_references": [
+        "room-bedroom-2"
+      ],
+      "id": "UNC-005"
+    },
+    {
+      "description": "Missing information: North orientation not supplied is not specified in the brief.",
+      "type": "missing_information",
+      "impact": "medium",
+      "confidence": 0.9,
+      "clarification_question": "Please clarify the following missing information: North orientation not supplied?",
+      "source_references": [
+        "structured_brief.unknowns"
+      ],
+      "id": "UNC-006"
+    },
+    {
+      "description": "Missing information: Drawing scale reliability is not specified in the brief.",
+      "type": "missing_information",
+      "impact": "medium",
+      "confidence": 0.9,
+      "clarification_question": "Please clarify the following missing information: Drawing scale reliability?",
+      "source_references": [
+        "structured_brief.unknowns"
+      ],
+      "id": "UNC-007"
+    },
+    {
+      "description": "Missing information: Window sill heights not supplied is not specified in the brief.",
+      "type": "missing_information",
+      "impact": "medium",
+      "confidence": 0.9,
+      "clarification_question": "Please clarify the following missing information: Window sill heights not supplied?",
+      "source_references": [
+        "structured_brief.unknowns"
+      ],
+      "id": "UNC-008"
+    },
+    {
+      "description": "Missing information: Neighbouring building details not supplied is not specified in the brief.",
+      "type": "missing_information",
+      "impact": "medium",
+      "confidence": 0.9,
+      "clarification_question": "Please clarify the following missing information: Neighbouring building details not supplied?",
+      "source_references": [
+        "structured_brief.unknowns"
+      ],
+      "id": "UNC-009"
+    },
+    {
+      "description": "Missing information: Success criteria not specified is not specified in the brief.",
+      "type": "missing_information",
+      "impact": "medium",
+      "confidence": 0.9,
+      "clarification_question": "Please clarify the following missing information: Success criteria not specified?",
+      "source_references": [
+        "structured_brief.unknowns"
+      ],
+      "id": "UNC-010"
+    },
+    {
+      "description": "Unverified assumption: Neighbouring buildings do not overlook the apartment; no survey data was supplied..",
+      "type": "unsupported_assumption",
+      "impact": "medium",
+      "confidence": 0.7,
+      "clarification_question": "Can you confirm or correct this assumption: Neighbouring buildings do not overlook the apartment; no survey data was supplied.?",
+      "source_references": [
+        "structured_brief.assumptions"
+      ],
+      "id": "UNC-011"
+    }
+  ],
+  "clarification_questions": [
+    "What is the north direction (north angle in degrees) for the apartment plan?",
+    "Can you confirm the drawing scale and verify that the plan dimensions are reliable?",
+    "Is a 8-seat dining table mandatory, or would a smaller or convertible table be acceptable to preserve the open living space?",
+    "What are the missing window dimensions (sill height, height) for windows win-living-south, win-primary-north, win-bedroom2-north?",
+    "Which primary use should 'Bedroom 2 / Study' have (for example bedroom, study, or guest room)?",
+    "Please clarify the following missing information: North orientation not supplied?",
+    "Please clarify the following missing information: Drawing scale reliability?",
+    "Please clarify the following missing information: Window sill heights not supplied?",
+    "Please clarify the following missing information: Neighbouring building details not supplied?",
+    "Please clarify the following missing information: Success criteria not specified?",
+    "Can you confirm or correct this assumption: Neighbouring buildings do not overlook the apartment; no survey data was supplied.?"
+  ],
+  "findings": [
+    {
+      "id": "FND-FURNITURE_CLEARANCES-1E45025A-712FE238",
+      "agent": "furniture_clearances",
+      "category": "furniture_clearances",
+      "severity": "high",
+      "title": "Sofa clearance insufficient in living room",
+      "claim": "The sofa (furn-sofa) placed in the living room has an available clearance of 500\u202fmm, which is 100\u202fmm less than the required clearance of 600\u202fmm, resulting in a clearance compliance failure.",
+      "evidence_ids": [
+        "EV-FURNITURE_CLEARANCES-1E45025A-E35792"
+      ],
+      "recommendation": {
+        "title": "Increase sofa clearance",
+        "description": "Reposition the sofa, select a sofa with a smaller footprint, or modify the living\u2011room layout so that the minimum clearance from the wall reaches at least 600\u202fmm.",
+        "evidence_ids": [
+          "EV-FURNITURE_CLEARANCES-1E45025A-E35792"
+        ]
+      },
+      "confidence": 1.0,
+      "requires_human_approval": true,
+      "assumptions": [],
+      "finding_type": "verified",
+      "grounding_status": "supported"
+    },
+    {
+      "id": "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F",
+      "agent": "furniture_clearances",
+      "category": "furniture_clearances",
+      "severity": "high",
+      "title": "Eight\u2011seat dining table clearance insufficient in living room",
+      "claim": "The eight\u2011seat dining table (furn-dining-table) placed in the living room provides only 200\u202fmm of clearance, falling 700\u202fmm short of the required 900\u202fmm, leading to a clearance compliance failure.",
+      "evidence_ids": [
+        "EV-FURNITURE_CLEARANCES-1E45025A-C6C7E1"
+      ],
+      "recommendation": {
+        "title": "Provide adequate dining table clearance",
+        "description": "Reposition or relocate the dining table to a space that can accommodate at least 900\u202fmm clearance, or consider a smaller table that meets the required clearance.",
+        "evidence_ids": [
+          "EV-FURNITURE_CLEARANCES-1E45025A-C6C7E1"
+        ]
+      },
+      "confidence": 1.0,
+      "requires_human_approval": true,
+      "assumptions": [],
+      "finding_type": "verified",
+      "grounding_status": "supported"
+    },
+    {
+      "id": "FND-CIRCULATION-1E45025A-3E3B2DE2",
+      "agent": "circulation",
+      "category": "circulation",
+      "severity": "high",
+      "title": "Prohibited direct access between Living room and Primary bedroom",
+      "claim": "A door of 900\u202fmm width connects the Living room directly to the Primary bedroom (door-living-primary). This violates the high\u2011priority adjacency requirement that prohibits direct access between these two spaces.",
+      "evidence_ids": [
+        "EV-CIRCULATION-1E45025A-AAFDB0"
+      ],
+      "recommendation": {
+        "title": "Remove or re\u2011route direct connection",
+        "description": "Eliminate the interior door between Living and Primary bedroom or replace it with a secondary circulation path (e.g., via Hall) to satisfy the prohibited direct access requirement.",
+        "evidence_ids": [
+          "EV-CIRCULATION-1E45025A-AAFDB0"
+        ]
+      },
+      "confidence": 0.95,
+      "requires_human_approval": true,
+      "assumptions": [],
+      "finding_type": "verified",
+      "grounding_status": "supported"
+    },
+    {
+      "id": "FND-CIRCULATION-1E45025A-169F9E57",
+      "agent": "circulation",
+      "category": "circulation",
+      "severity": "medium",
+      "title": "Potential circulation limitation at Hall\u2011to\u2011Bathroom door",
+      "claim": "The door connecting Hall to Bathroom is 700\u202fmm wide, which is narrower than typical design guidelines for comfortable circulation through bathroom access.",
+      "evidence_ids": [
+        "EV-CIRCULATION-1E45025A-C93563",
+        "EV-CIRCULATION-1E45025A-FC32C6"
+      ],
+      "recommendation": {
+        "title": "Review bathroom access width",
+        "description": "Consider widening the Hall\u2011to\u2011Bathroom door to improve circulation and meet typical accessibility expectations.",
+        "evidence_ids": [
+          "EV-CIRCULATION-1E45025A-C93563",
+          "EV-CIRCULATION-1E45025A-FC32C6"
+        ]
+      },
+      "confidence": 0.7,
+      "requires_human_approval": false,
+      "assumptions": [
+        "Assumption: Assuming that a door width below 800\u202fmm may impede circulation based on common design practice."
+      ],
+      "finding_type": "potential_risk",
+      "grounding_status": "supported"
+    }
+  ],
+  "synthesis": {
+    "summary": "The review identified four high\u2011to\u2011medium severity issues: insufficient clearance for the sofa and eight\u2011seat dining table, a prohibited direct connection between the Living room and Primary bedroom, and a narrow Hall\u2011to\u2011Bathroom door. Recommendations address each issue with specific design actions. Clarifications are needed regarding drawing scale reliability and the mandatory nature of the eight\u2011seat dining table.",
+    "key_finding_ids": [
+      "FND-FURNITURE_CLEARANCES-1E45025A-712FE238",
+      "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F",
+      "FND-CIRCULATION-1E45025A-3E3B2DE2",
+      "FND-CIRCULATION-1E45025A-169F9E57"
+    ],
+    "combined_findings": [
+      {
+        "id": "FND-FURNITURE_CLEARANCES-1E45025A-712FE238",
+        "agent": "furniture_clearances",
+        "category": "furniture_clearances",
+        "severity": "high",
+        "title": "Sofa clearance insufficient in living room",
+        "claim": "The sofa (furn-sofa) placed in the living room has an available clearance of 500\u202fmm, which is 100\u202fmm less than the required clearance of 600\u202fmm, resulting in a clearance compliance failure.",
+        "evidence_ids": [
+          "EV-FURNITURE_CLEARANCES-1E45025A-E35792"
+        ],
+        "recommendation": {
+          "title": "Increase sofa clearance",
+          "description": "Reposition the sofa, select a sofa with a smaller footprint, or modify the living\u2011room layout so that the minimum clearance from the wall reaches at least 600\u202fmm.",
+          "evidence_ids": [
+            "EV-FURNITURE_CLEARANCES-1E45025A-E35792"
+          ]
+        },
+        "confidence": 1.0,
+        "requires_human_approval": true,
+        "assumptions": [],
+        "finding_type": "verified",
+        "grounding_status": "supported"
+      },
+      {
+        "id": "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F",
+        "agent": "furniture_clearances",
+        "category": "furniture_clearances",
+        "severity": "high",
+        "title": "Eight\u2011seat dining table clearance insufficient in living room",
+        "claim": "The eight\u2011seat dining table (furn-dining-table) placed in the living room provides only 200\u202fmm of clearance, falling 700\u202fmm short of the required 900\u202fmm, leading to a clearance compliance failure.",
+        "evidence_ids": [
+          "EV-FURNITURE_CLEARANCES-1E45025A-C6C7E1"
+        ],
+        "recommendation": {
+          "title": "Provide adequate dining table clearance",
+          "description": "Reposition or relocate the dining table to a space that can accommodate at least 900\u202fmm clearance, or consider a smaller table that meets the required clearance.",
+          "evidence_ids": [
+            "EV-FURNITURE_CLEARANCES-1E45025A-C6C7E1"
+          ]
+        },
+        "confidence": 1.0,
+        "requires_human_approval": true,
+        "assumptions": [],
+        "finding_type": "verified",
+        "grounding_status": "supported"
+      },
+      {
+        "id": "FND-CIRCULATION-1E45025A-3E3B2DE2",
+        "agent": "circulation",
+        "category": "circulation",
+        "severity": "high",
+        "title": "Prohibited direct access between Living room and Primary bedroom",
+        "claim": "A door of 900\u202fmm width connects the Living room directly to the Primary bedroom (door-living-primary). This violates the high\u2011priority adjacency requirement that prohibits direct access between these two spaces.",
+        "evidence_ids": [
+          "EV-CIRCULATION-1E45025A-AAFDB0"
+        ],
+        "recommendation": {
+          "title": "Remove or re\u2011route direct connection",
+          "description": "Eliminate the interior door between Living and Primary bedroom or replace it with a secondary circulation path (e.g., via Hall) to satisfy the prohibited direct access requirement.",
+          "evidence_ids": [
+            "EV-CIRCULATION-1E45025A-AAFDB0"
+          ]
+        },
+        "confidence": 0.95,
+        "requires_human_approval": true,
+        "assumptions": [],
+        "finding_type": "verified",
+        "grounding_status": "supported"
+      },
+      {
+        "id": "FND-CIRCULATION-1E45025A-169F9E57",
+        "agent": "circulation",
+        "category": "circulation",
+        "severity": "medium",
+        "title": "Potential circulation limitation at Hall\u2011to\u2011Bathroom door",
+        "claim": "The door connecting Hall to Bathroom is 700\u202fmm wide, which is narrower than typical design guidelines for comfortable circulation through bathroom access.",
+        "evidence_ids": [
+          "EV-CIRCULATION-1E45025A-C93563",
+          "EV-CIRCULATION-1E45025A-FC32C6"
+        ],
+        "recommendation": {
+          "title": "Review bathroom access width",
+          "description": "Consider widening the Hall\u2011to\u2011Bathroom door to improve circulation and meet typical accessibility expectations.",
+          "evidence_ids": [
+            "EV-CIRCULATION-1E45025A-C93563",
+            "EV-CIRCULATION-1E45025A-FC32C6"
+          ]
+        },
+        "confidence": 0.7,
+        "requires_human_approval": false,
+        "assumptions": [
+          "Assumption: Assuming that a door width below 800\u202fmm may impede circulation based on common design practice."
+        ],
+        "finding_type": "potential_risk",
+        "grounding_status": "supported"
+      }
+    ],
+    "prioritized_finding_ids": [
+      "FND-FURNITURE_CLEARANCES-1E45025A-712FE238",
+      "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F",
+      "FND-CIRCULATION-1E45025A-3E3B2DE2",
+      "FND-CIRCULATION-1E45025A-169F9E57"
+    ],
+    "verified_finding_ids": [
+      "FND-FURNITURE_CLEARANCES-1E45025A-712FE238",
+      "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F",
+      "FND-CIRCULATION-1E45025A-3E3B2DE2"
+    ],
+    "low_confidence_finding_ids": [],
+    "duplicate_groups": [],
+    "disagreements": [],
+    "escalated_conflict_ids": [],
+    "recommendations": [
+      {
+        "title": "Provide adequate clearance for eight\u2011seat dining table",
+        "problem": "Dining table provides only 200\u202fmm clearance, 700\u202fmm short of required 900\u202fmm.",
+        "design_consequence": "Insufficient clearance restricts movement, violates safety and comfort standards, and may dominate the open living area.",
+        "supporting_evidence": [
+          "EV-FURNITURE_CLEARANCES-1E45025A-C6C7E1"
+        ],
+        "severity": "high",
+        "confidence": 1.0,
+        "suggested_next_action": "Reposition or relocate the dining table to a space that can accommodate at least 900\u202fmm clearance, or consider a smaller or convertible table.",
+        "requires_human_approval": true,
+        "finding_ids": [
+          "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F"
+        ],
+        "verification_status": "verified",
+        "id": "REC-1F58ACEC50CF",
+        "escalated_conflict": false
+      },
+      {
+        "title": "Increase sofa clearance to meet minimum 600\u202fmm",
+        "problem": "Sofa clearance only 500\u202fmm, 100\u202fmm short of required 600\u202fmm, causing compliance failure.",
+        "design_consequence": "Insufficient clearance may impede movement, violate accessibility standards, and reduce comfort.",
+        "supporting_evidence": [
+          "EV-FURNITURE_CLEARANCES-1E45025A-E35792"
+        ],
+        "severity": "high",
+        "confidence": 1.0,
+        "suggested_next_action": "Reposition the sofa, select a sofa with a smaller footprint, or modify the living\u2011room layout to achieve at least 600\u202fmm clearance.",
+        "requires_human_approval": true,
+        "finding_ids": [
+          "FND-FURNITURE_CLEARANCES-1E45025A-712FE238"
+        ],
+        "verification_status": "verified",
+        "id": "REC-523B46F20244",
+        "escalated_conflict": false
+      },
+      {
+        "title": "Eliminate prohibited direct access between Living room and Primary bedroom",
+        "problem": "A 900\u202fmm door directly connects Living room to Primary bedroom, violating the adjacency requirement that prohibits such direct access.",
+        "design_consequence": "Direct access compromises privacy and functional zoning, breaching high\u2011priority design guidelines.",
+        "supporting_evidence": [
+          "EV-CIRCULATION-1E45025A-AAFDB0"
+        ],
+        "severity": "high",
+        "confidence": 0.95,
+        "suggested_next_action": "Remove the interior door or re\u2011route the connection via the Hall to satisfy the prohibited direct access rule.",
+        "requires_human_approval": true,
+        "finding_ids": [
+          "FND-CIRCULATION-1E45025A-3E3B2DE2"
+        ],
+        "verification_status": "verified",
+        "id": "REC-44FBC7B7A894",
+        "escalated_conflict": false
+      },
+      {
+        "title": "Review Hall\u2011to\u2011Bathroom door width for circulation",
+        "problem": "Hall\u2011to\u2011Bathroom door is 700\u202fmm wide, narrower than typical design guidelines for comfortable circulation.",
+        "design_consequence": "A narrow door may impede circulation, affect accessibility, and reduce user comfort.",
+        "supporting_evidence": [
+          "EV-CIRCULATION-1E45025A-C93563",
+          "EV-CIRCULATION-1E45025A-FC32C6"
+        ],
+        "severity": "medium",
+        "confidence": 0.7,
+        "suggested_next_action": "Consider widening the Hall\u2011to\u2011Bathroom door to at least 800\u202fmm to improve circulation and meet accessibility expectations.",
+        "requires_human_approval": false,
+        "finding_ids": [
+          "FND-CIRCULATION-1E45025A-169F9E57"
+        ],
+        "verification_status": "potential_risk",
+        "id": "REC-DE890DD0D4DE",
+        "escalated_conflict": false
+      }
+    ],
+    "findings_requiring_clarification": [
+      {
+        "id": "CLR-5BAD5E006F31",
+        "finding_id": "FND-FURNITURE_CLEARANCES-1E45025A-712FE238",
+        "reasons": [
+          "Drawing scale may be unreliable based on the supplied plan metadata; dimension-based conclusions should be treated as provisional."
+        ],
+        "question": "Can you confirm the drawing scale and verify that the plan dimensions are reliable?",
+        "severity": "high",
+        "confidence": 1.0,
+        "evidence_ids": [
+          "EV-FURNITURE_CLEARANCES-1E45025A-E35792"
+        ]
+      },
+      {
+        "id": "CLR-4B35588AC1CE",
+        "finding_id": "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F",
+        "reasons": [
+          "A 8-seat dining table requirement may conflict with the open living space preference; a large table can dominate or obstruct the open living area."
+        ],
+        "question": "Is a 8-seat dining table mandatory, or would a smaller or convertible table be acceptable to preserve the open living space?",
+        "severity": "high",
+        "confidence": 1.0,
+        "evidence_ids": [
+          "EV-FURNITURE_CLEARANCES-1E45025A-C6C7E1"
+        ]
+      },
+      {
+        "id": "CLR-8D6578128F45",
+        "finding_id": "FND-CIRCULATION-1E45025A-169F9E57",
+        "reasons": [
+          "contains_assumptions"
+        ],
+        "question": "Please clarify the design intent or missing evidence for 'Potential circulation limitation at Hall\u2011to\u2011Bathroom door' (flagged for: contains assumptions).",
+        "severity": "medium",
+        "confidence": 0.7,
+        "evidence_ids": [
+          "EV-CIRCULATION-1E45025A-C93563",
+          "EV-CIRCULATION-1E45025A-FC32C6"
+        ]
+      }
+    ]
+  },
+  "agent_disagreements": [],
+  "approval_queue_before": [
+    {
+      "finding_id": "FND-FURNITURE_CLEARANCES-1E45025A-712FE238",
+      "decision": "pending",
+      "severity": "high",
+      "title": "Sofa clearance insufficient in living room"
+    },
+    {
+      "finding_id": "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F",
+      "decision": "pending",
+      "severity": "high",
+      "title": "Eight\u2011seat dining table clearance insufficient in living room"
+    },
+    {
+      "finding_id": "FND-CIRCULATION-1E45025A-3E3B2DE2",
+      "decision": "pending",
+      "severity": "high",
+      "title": "Prohibited direct access between Living room and Primary bedroom"
+    }
+  ],
+  "approval_queue_after": [
+    {
+      "finding_id": "FND-FURNITURE_CLEARANCES-1E45025A-712FE238",
+      "decision": "accepted",
+      "severity": "high",
+      "title": "Sofa clearance insufficient in living room"
+    },
+    {
+      "finding_id": "FND-FURNITURE_CLEARANCES-1E45025A-FEA7BA6F",
+      "decision": "accepted",
+      "severity": "high",
+      "title": "Eight\u2011seat dining table clearance insufficient in living room"
+    },
+    {
+      "finding_id": "FND-CIRCULATION-1E45025A-3E3B2DE2",
+      "decision": "accepted",
+      "severity": "high",
+      "title": "Prohibited direct access between Living room and Primary bedroom"
+    }
+  ],
+  "errors": [],
+  "traces": [
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:brief_analyst:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "brief_analyst",
+      "status": "started",
+      "created_at": "2026-12-22T11:07:12.757275+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:brief_analyst:completed",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "brief_analyst",
+      "status": "completed",
+      "created_at": "2026-12-22T11:07:19.092686+00:00",
+      "latency_ms": 6336
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:uncertainty_detection:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "uncertainty_detection",
+      "status": "started",
+      "created_at": "2026-12-22T11:07:19.098775+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:uncertainty_detection:completed",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "uncertainty_detection",
+      "status": "completed",
+      "created_at": "2026-12-22T11:07:19.104082+00:00",
+      "latency_ms": 5
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:plan_validation:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "plan_validation",
+      "status": "started",
+      "created_at": "2026-12-22T11:07:19.113169+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:plan_validation:completed",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "plan_validation",
+      "status": "completed",
+      "created_at": "2026-12-22T11:07:19.165487+00:00",
+      "latency_ms": 53
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:specialist_analysis:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "specialist_analysis",
+      "status": "started",
+      "created_at": "2026-12-22T11:07:19.169512+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:specialist_analysis:completed",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "specialist_analysis",
+      "status": "completed",
+      "created_at": "2026-12-22T11:07:19.169512+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:specialist_furniture_clearances:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "specialist_furniture_clearances",
+      "status": "started",
+      "created_at": "2026-12-22T11:07:19.175579+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:specialist_furniture_clearances:completed",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "specialist_furniture_clearances",
+      "status": "completed",
+      "created_at": "2026-12-22T11:07:27.054302+00:00",
+      "latency_ms": 7877
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:specialist_circulation:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "specialist_circulation",
+      "status": "started",
+      "created_at": "2026-12-22T11:07:20.532670+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:specialist_circulation:completed",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "specialist_circulation",
+      "status": "completed",
+      "created_at": "2026-12-22T11:08:36.632043+00:00",
+      "latency_ms": 76098
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:synthesis:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "synthesis",
+      "status": "started",
+      "created_at": "2026-12-22T11:08:36.633847+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:synthesis:completed",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "synthesis",
+      "status": "completed",
+      "created_at": "2026-12-22T11:09:26.031957+00:00",
+      "latency_ms": 49396
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:human_approval_queue:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "human_approval_queue",
+      "status": "started",
+      "created_at": "2026-12-22T11:09:26.035745+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:human_approval_queue:completed",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "human_approval_queue",
+      "status": "completed",
+      "created_at": "2026-12-22T11:09:26.037525+00:00",
+      "latency_ms": 0
+    },
+    {
+      "event_id": "3294efeb-e166-40c0-a4c8-64549f1bb935:await_human_approval:started",
+      "run_id": "3294efeb-e166-40c0-a4c8-64549f1bb935",
+      "node": "await_human_approval",
+      "status": "started",
+      "created_at": "2026-12-22T11:09:26.035745+00:00",
+      "latency_ms": 0
+    }
+  ]
+}

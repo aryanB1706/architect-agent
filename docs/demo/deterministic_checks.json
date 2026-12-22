@@ -1,0 +1,426 @@
+{
+  "fixture": "tests\\fixtures\\demo_compact_two_bedroom.json",
+  "plan_valid": true,
+  "plan_issues": [
+    {
+      "severity": "warning",
+      "code": "missing_north_angle",
+      "message": "Project 'demo-compact-two-bedroom' omits north_angle_deg; orientation-dependent conclusions must not assume north."
+    },
+    {
+      "severity": "warning",
+      "code": "incomplete_window_dimensions",
+      "message": "Window 'win-living-south' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window."
+    },
+    {
+      "severity": "warning",
+      "code": "incomplete_window_dimensions",
+      "message": "Window 'win-primary-north' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window."
+    },
+    {
+      "severity": "warning",
+      "code": "incomplete_window_dimensions",
+      "message": "Window 'win-bedroom2-north' is missing height_mm, sill_height_mm; window area, sill compliance, and daylight ratios are unsupported for this window."
+    }
+  ],
+  "room_areas_sqm": {
+    "room-living": {
+      "name": "Living",
+      "area_sqm": 37.52
+    },
+    "room-kitchen": {
+      "name": "Kitchen",
+      "area_sqm": 10.2
+    },
+    "room-hall": {
+      "name": "Hall",
+      "area_sqm": 6.8
+    },
+    "room-bath": {
+      "name": "Bathroom",
+      "area_sqm": 7.2
+    },
+    "room-bedroom-2": {
+      "name": "Bedroom 2 / Study",
+      "area_sqm": 11.56
+    },
+    "room-primary": {
+      "name": "Primary bedroom",
+      "area_sqm": 18.72
+    }
+  },
+  "total_room_area_sqm": 92.0,
+  "primary_room_connections": [
+    {
+      "door_id": "door-living-primary",
+      "connects": [
+        "room-living",
+        "room-primary"
+      ],
+      "other_space_id": "room-living",
+      "width_mm": 900.0
+    }
+  ],
+  "dining_table_clearance": {
+    "available_mm": 200.0,
+    "required_mm": 900.0,
+    "within_room": true,
+    "compliance": "fail",
+    "evidence_ids": [
+      "EV-FURNITURE_CLEARANCES-1E45025A-D8899B",
+      "EV-FURNITURE_CLEARANCES-1E45025A-D5864D",
+      "EV-FURNITURE_CLEARANCES-1E45025A-CCBF48",
+      "EV-FURNITURE_CLEARANCES-1E45025A-C6C7E1"
+    ]
+  },
+  "windows": {
+    "north_angle": null,
+    "items": [
+      {
+        "window_id": "win-living-south",
+        "room_id": "room-living",
+        "width_mm": 1800.0,
+        "height_mm": null,
+        "sill_height_mm": null,
+        "orientation_deg": 180.0,
+        "missing_dimensions": [
+          "height_mm",
+          "sill_height_mm"
+        ]
+      },
+      {
+        "window_id": "win-primary-north",
+        "room_id": "room-primary",
+        "width_mm": 1500.0,
+        "height_mm": null,
+        "sill_height_mm": null,
+        "orientation_deg": 0.0,
+        "missing_dimensions": [
+          "height_mm",
+          "sill_height_mm"
+        ]
+      },
+      {
+        "window_id": "win-bedroom2-north",
+        "room_id": "room-bedroom-2",
+        "width_mm": 1200.0,
+        "height_mm": null,
+        "sill_height_mm": null,
+        "orientation_deg": 0.0,
+        "missing_dimensions": [
+          "height_mm",
+          "sill_height_mm"
+        ]
+      }
+    ]
+  },
+  "adjacency_requirements": [
+    {
+      "requirement_id": "A1",
+      "room_a": "room-kitchen",
+      "room_b": "room-living",
+      "relation": "required",
+      "priority": "high",
+      "source": "brief",
+      "adjacent": true,
+      "direct_access": true,
+      "shared_boundary_length_mm": 3000.0,
+      "status": "satisfied"
+    },
+    {
+      "requirement_id": "A2",
+      "room_a": "room-primary",
+      "room_b": "room-living",
+      "relation": "prohibited_direct_access",
+      "priority": "high",
+      "source": "brief",
+      "adjacent": true,
+      "direct_access": true,
+      "shared_boundary_length_mm": 4800.0,
+      "status": "violated"
+    },
+    {
+      "requirement_id": "A3",
+      "room_a": "room-bedroom-2",
+      "room_b": "room-hall",
+      "relation": "required",
+      "priority": "medium",
+      "source": "brief",
+      "adjacent": true,
+      "direct_access": true,
+      "shared_boundary_length_mm": 3400.0,
+      "status": "satisfied"
+    }
+  ],
+  "daylight_evidence_metrics": [
+    "room_depth",
+    "room_floor_area",
+    "room_width",
+    "window_height_available",
+    "window_orientation",
+    "window_sill_height_available",
+    "window_to_floor_area_ratio_status",
+    "window_width"
+  ],
+  "privacy_context": {
+    "plan_valid": true,
+    "project": {
+      "id": "demo-compact-two-bedroom",
+      "name": "Compact two-bedroom work-from-home apartment",
+      "units": "mm",
+      "north_angle_deg": null
+    },
+    "rooms": [
+      {
+        "room_id": "room-living",
+        "room_name": "Living",
+        "room_type": "living",
+        "level_id": "L1"
+      },
+      {
+        "room_id": "room-kitchen",
+        "room_name": "Kitchen",
+        "room_type": "kitchen",
+        "level_id": "L1"
+      },
+      {
+        "room_id": "room-hall",
+        "room_name": "Hall",
+        "room_type": "circulation",
+        "level_id": "L1"
+      },
+      {
+        "room_id": "room-bath",
+        "room_name": "Bathroom",
+        "room_type": "bathroom",
+        "level_id": "L1"
+      },
+      {
+        "room_id": "room-bedroom-2",
+        "room_name": "Bedroom 2 / Study",
+        "room_type": "bedroom",
+        "level_id": "L1"
+      },
+      {
+        "room_id": "room-primary",
+        "room_name": "Primary bedroom",
+        "room_type": "bedroom",
+        "level_id": "L1"
+      }
+    ],
+    "supplied_constraints": [
+      {
+        "id": "C1",
+        "type": "min_clearance",
+        "target": "furn-dining-table",
+        "value": 900.0,
+        "unit": "mm",
+        "priority": "high",
+        "source": "brief"
+      },
+      {
+        "id": "C2",
+        "type": "min_clearance",
+        "target": "furn-sofa",
+        "value": 600.0,
+        "unit": "mm",
+        "priority": "high",
+        "source": "brief"
+      },
+      {
+        "id": "C3",
+        "type": "min_window_to_floor_ratio",
+        "target": "room-living",
+        "value": 0.125,
+        "unit": "ratio",
+        "priority": "medium",
+        "source": "brief"
+      },
+      {
+        "id": "C4",
+        "type": "apartment_area",
+        "target": "apartment",
+        "value": 92.0,
+        "unit": "sqm",
+        "priority": "medium",
+        "source": "brief"
+      }
+    ],
+    "supplied_adjacency_requirements": [
+      {
+        "id": "A1",
+        "room_a": "room-kitchen",
+        "room_b": "room-living",
+        "relation": "required",
+        "priority": "high",
+        "source": "brief"
+      },
+      {
+        "id": "A2",
+        "room_a": "room-primary",
+        "room_b": "room-living",
+        "relation": "prohibited_direct_access",
+        "priority": "high",
+        "source": "brief"
+      },
+      {
+        "id": "A3",
+        "room_a": "room-bedroom-2",
+        "room_b": "room-hall",
+        "relation": "required",
+        "priority": "medium",
+        "source": "brief"
+      }
+    ],
+    "shared_boundaries": [
+      {
+        "room_a": "room-kitchen",
+        "room_b": "room-living",
+        "shared_boundary_length_mm": 3000.0,
+        "shared_boundary_unit": "mm"
+      },
+      {
+        "room_a": "room-hall",
+        "room_b": "room-living",
+        "shared_boundary_length_mm": 2000.0,
+        "shared_boundary_unit": "mm"
+      },
+      {
+        "room_a": "room-bedroom-2",
+        "room_b": "room-living",
+        "shared_boundary_length_mm": 100.0,
+        "shared_boundary_unit": "mm"
+      },
+      {
+        "room_a": "room-living",
+        "room_b": "room-primary",
+        "shared_boundary_length_mm": 4800.0,
+        "shared_boundary_unit": "mm"
+      },
+      {
+        "room_a": "room-hall",
+        "room_b": "room-kitchen",
+        "shared_boundary_length_mm": 3400.0,
+        "shared_boundary_unit": "mm"
+      },
+      {
+        "room_a": "room-bath",
+        "room_b": "room-hall",
+        "shared_boundary_length_mm": 2000.0,
+        "shared_boundary_unit": "mm"
+      },
+      {
+        "room_a": "room-bedroom-2",
+        "room_b": "room-hall",
+        "shared_boundary_length_mm": 3400.0,
+        "shared_boundary_unit": "mm"
+      },
+      {
+        "room_a": "room-bath",
+        "room_b": "room-bedroom-2",
+        "shared_boundary_length_mm": 1000.0,
+        "shared_boundary_unit": "mm"
+      }
+    ],
+    "declared_doors": [
+      {
+        "door_id": "door-entry",
+        "door_type": "entry",
+        "connects": [
+          "exterior",
+          "room-living"
+        ],
+        "width_mm": 1000.0
+      },
+      {
+        "door_id": "door-living-kitchen",
+        "door_type": "interior",
+        "connects": [
+          "room-living",
+          "room-kitchen"
+        ],
+        "width_mm": 1800.0
+      },
+      {
+        "door_id": "door-living-hall",
+        "door_type": "interior",
+        "connects": [
+          "room-living",
+          "room-hall"
+        ],
+        "width_mm": 900.0
+      },
+      {
+        "door_id": "door-living-primary",
+        "door_type": "interior",
+        "connects": [
+          "room-living",
+          "room-primary"
+        ],
+        "width_mm": 900.0
+      },
+      {
+        "door_id": "door-hall-bedroom2",
+        "door_type": "interior",
+        "connects": [
+          "room-hall",
+          "room-bedroom-2"
+        ],
+        "width_mm": 800.0
+      },
+      {
+        "door_id": "door-hall-bath",
+        "door_type": "interior",
+        "connects": [
+          "room-hall",
+          "room-bath"
+        ],
+        "width_mm": 700.0
+      }
+    ],
+    "windows": [
+      {
+        "window_id": "win-living-south",
+        "room_id": "room-living",
+        "room_name": "Living",
+        "wall_id": "wall-south",
+        "width_mm": 1800.0,
+        "height_mm": null,
+        "sill_height_mm": null,
+        "orientation_deg": 180.0,
+        "missing_dimensions": [
+          "height_mm",
+          "sill_height_mm"
+        ]
+      },
+      {
+        "window_id": "win-primary-north",
+        "room_id": "room-primary",
+        "room_name": "Primary bedroom",
+        "wall_id": "wall-north-primary",
+        "width_mm": 1500.0,
+        "height_mm": null,
+        "sill_height_mm": null,
+        "orientation_deg": 0.0,
+        "missing_dimensions": [
+          "height_mm",
+          "sill_height_mm"
+        ]
+      },
+      {
+        "window_id": "win-bedroom2-north",
+        "room_id": "room-bedroom-2",
+        "room_name": "Bedroom 2 / Study",
+        "wall_id": "wall-north-bedroom2",
+        "width_mm": 1200.0,
+        "height_mm": null,
+        "sill_height_mm": null,
+        "orientation_deg": 0.0,
+        "missing_dimensions": [
+          "height_mm",
+          "sill_height_mm"
+        ]
+      }
+    ]
+  }
+}

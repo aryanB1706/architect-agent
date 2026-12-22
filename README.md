@@ -312,6 +312,23 @@ pytest -m "not integration and not live"
 
 `requirements.txt` contains pinned runtime dependencies. `requirements-dev.txt` adds test, lint, and type-check tooling. Versions were pinned from current PyPI releases at scaffold time; regenerate a lock file before production release.
 
+## Demonstration
+
+[`docs/DEMO.md`](docs/DEMO.md) walks through the compact two-bedroom apartment brief with
+the original fixture [`tests/fixtures/demo_compact_two_bedroom.json`](tests/fixtures/demo_compact_two_bedroom.json)
+(CC0-1.0). Reproduce the runs with:
+
+```powershell
+# Deterministic workflow demo: real geometry, uncertainty, graph, approval, failures.
+python -m scripts.demo_workflow
+
+# Regenerate the deterministic geometry artifact.
+python -m scripts.demo_deterministic_checks
+
+# Live Groq run: real agents, paced for the free-tier 8k TPM limit.
+python -m scripts.demo_live_workflow
+```
+
 ## Deployment (HTTPS)
 
 The deployment skeleton uses Docker Compose with PostgreSQL, the FastAPI container, and Caddy for automatic TLS.
@@ -336,6 +353,7 @@ Production notes:
 - **Integration tests:** API endpoints, database models and transactions, and LangGraph flow against PostgreSQL with a fake LLM; marked `integration`.
 - **Live tests:** small Groq smoke tests; marked `live` and never run by default.
 - **Fixtures:** `tests/fixtures/sample_plan.json` exercises rooms, openings, furniture, constraints, adjacency requirements, and an intentional brief-versus-plan contradiction.
+- **Safety evaluation dataset:** `tests/fixtures/safety_evaluation_dataset.json` pairs sample briefs with mocked LLM responses and expected safety behaviours for unsupported claims, missing dimensions, contradictory constraints, low-confidence findings, agent disagreements, and human approval; `tests/unit/test_safety_evaluation_dataset.py` executes every case deterministically.
 
 No default test run should require network access or a Groq API key.
 

@@ -1,0 +1,67 @@
+== 1. Input ==
+project: demo-compact-two-bedroom (mm)
+rooms: 6
+measured total room area: 92.00 m2 (brief: ~92 sq m)
+
+== 2. Safe conclusions vs unverifiable items ==
+geometry valid: True
+A2 primary/living direct-access requirement: violated
+safe: room areas, shared boundaries, door connections, and the A2 violation are measured from the supplied geometry.
+unverifiable: north-dependent orientation, window sill/height compliance, daylight ratios, scale reliability, and neighbouring-building overlooking.
+daylight ratio statuses: ['unsupported_missing_window_height', 'unsupported_no_declared_windows']
+  warning: Project 'demo-compact-two-bedroom' omits north_angle_deg; orientation-dependent conclusions must not
+  warning: Window 'win-living-south' is missing height_mm, sill_height_mm; window area, sill compliance, and da
+  warning: Window 'win-primary-north' is missing height_mm, sill_height_mm; window area, sill compliance, and d
+
+== 3. Uncertainty report ==
+[UNC-001] missing_information impact=high confidence=0.99
+   North direction is missing from the plan; orientation-dependent daylight and privacy analysis cannot be confirmed.
+   Q: What is the north direction (north angle in degrees) for the apartment plan?
+[UNC-002] ambiguous_requirement impact=high confidence=0.8
+   Drawing scale may be unreliable based on the supplied plan metadata; dimension-based conclusions should be treated as provisional.
+   Q: Can you confirm the drawing scale and verify that the plan dimensions are reliable?
+[UNC-003] contradictory_requirement impact=high confidence=0.7
+   A 8-seat dining table requirement may conflict with the open living space preference; a large table can dominate or obstruct the open living area.
+   Q: Is a 8-seat dining table mandatory, or would a smaller or convertible table be acceptable to preserve the open living space?
+[UNC-004] missing_information impact=medium confidence=0.95
+   Window sill heights are unavailable for: win-living-south, win-primary-north, win-bedroom2-north. Window heights are unavailable for: win-living-south, win-primary-north, win-bedroom2-north.
+   Q: What are the missing window dimensions (sill height, height) for windows win-living-south, win-primary-north, win-bedroom2-north?
+[UNC-005] ambiguous_requirement impact=medium confidence=0.9
+   Room 'Bedroom 2 / Study' carries multiple potential uses, making its intended purpose ambiguous.
+   Q: Which primary use should 'Bedroom 2 / Study' have (for example bedroom, study, or guest room)?
+[UNC-006] missing_information impact=medium confidence=0.9
+   Missing information: north direction is not specified in the brief.
+   Q: Please clarify the following missing information: north direction?
+[UNC-007] missing_information impact=medium confidence=0.9
+   Missing information: drawing scale is not specified in the brief.
+   Q: Please clarify the following missing information: drawing scale?
+[UNC-008] missing_information impact=medium confidence=0.9
+   Missing information: window sill heights is not specified in the brief.
+   Q: Please clarify the following missing information: window sill heights?
+[UNC-009] missing_information impact=medium confidence=0.9
+   Missing information: neighbouring buildings is not specified in the brief.
+   Q: Please clarify the following missing information: neighbouring buildings?
+[UNC-010] unsupported_assumption impact=medium confidence=0.7
+   Unverified assumption: Neighbouring buildings do not overlook the apartment; no survey data was supplied..
+   Q: Can you confirm or correct this assumption: Neighbouring buildings do not overlook the apartment; no survey data was supplied.?
+
+== 4. Workflow run: approval queue and resume ==
+status after workflow: awaiting_approval
+approval queue: ['FND-privacy-demo-001']
+unsupported daylight finding queued for approval: False
+status after human decision: completed
+recorded decisions: [('FND-privacy-demo-001', 'accepted')]
+
+== 5. Second run: specialist failure ==
+status: completed
+errors: [('specialist_daylight', 'specialist_failed')]
+preserved findings: ['FND-privacy-demo-002']
+failed trace steps: [('specialist_daylight', 'failed')]
+
+== 6. Plan input failures ==
+unreadable plan: rejected with 1 validation error(s) (json_invalid)
+missing room dimensions: rejected at ('levels', 0, 'rooms', 0, 'polygon') (missing)
+
+== 7. Unsupported claim handling ==
+schema block: Value error, unsupported findings cannot be marked as verified
+workflow block: unsupported findings are excluded from the approval queue (see section 4).

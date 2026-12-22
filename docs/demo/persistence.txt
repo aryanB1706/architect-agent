@@ -1,0 +1,12 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.4, pytest-9.2.0, pluggy-1.7.0 -- D:\arcitect_agent\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\arcitect_agent
+configfile: pyproject.toml
+plugins: anyio-4.16.0, langsmith-0.18.0, asyncio-1.5.0, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 1 item
+
+tests/integration/test_workflow_persistence.py::test_full_workflow_persists_and_retrieves_all_stages_in_postgres PASSED [100%]
+
+============================== 1 passed in 2.87s ==============================
