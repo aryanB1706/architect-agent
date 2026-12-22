@@ -3,9 +3,9 @@
 Assignment requirement: **a five-minute recorded walkthrough or a live
 five-minute demonstration.**
 
-You can satisfy this with either option. A **recorded walkthrough is recommended**
-because the submission link stays available to evaluators. Use this runbook as
-your exact script and checklist.
+This submission offers a **live five-minute demonstration on request** (no
+recorded video included). Use this runbook as the exact script and checklist;
+it also works unchanged if a recording is made later.
 
 ## 1. What the evaluator should see (and hear)
 
@@ -24,7 +24,7 @@ can overrun the time box. The deterministic demo and deployed API checks are
 fast, offline-safe, and sufficient. The live Groq artifacts are already saved in
 `docs/DEMO.md` and `docs/demo/`.
 
-## 2. Pre-flight checklist (do this before recording or joining)
+## 2. Pre-flight checklist (do this before joining or recording)
 
 - [ ] **Rotate the Render `API_KEY`** if it was shared in a chat/screenshot, then
       keep the new value private.
@@ -37,8 +37,8 @@ fast, offline-safe, and sufficient. The live Groq artifacts are already saved in
 - [ ] Activate the virtual environment:
       `.\.venv\Scripts\Activate.ps1` and confirm `.\.venv\Scripts\python.exe`
       works.
-- [ ] Set the API key in the terminal **before recording** so it is not shown:
-      `$env:RKITECT_API_KEY = "<YOUR_API_KEY>"`
+- [ ] Set the API key in the terminal **before joining** so it is not shown:
+      `$env:RKITECT_API_KEY = Read-Host -Prompt "API key"`
 - [ ] Run the demo commands once as a rehearsal (see Section 5).
 - [ ] Check that the architecture diagram opens:
       `docs/architecture-diagram.pdf` (also `docs/architecture-diagram.png`).
@@ -47,7 +47,7 @@ fast, offline-safe, and sufficient. The live Groq artifacts are already saved in
 - [ ] If showing the API key header, never echo the actual value; use
       `$env:RKITECT_API_KEY`.
 
-## 3. Recording setup
+## 3. Recording setup (optional - only if a recording is made)
 
 **Recommended tools (pick one):**
 
@@ -61,9 +61,8 @@ fast, offline-safe, and sufficient. The live Groq artifacts are already saved in
 - Record 1080p, keep the video at **5:00 +/- 15 seconds**.
 - Speak while executing commands; narrate what each output proves.
 - Use a microphone if available; add captions only if quick.
-- After recording, upload to **Google Drive** (Anyone with the link -> Viewer) or
-  **YouTube Unlisted**, then paste the link into `SUBMISSION.md` in place of
-  `<PASTE_RECORDED_DEMO_LINK_HERE>`.
+- If a recording is made, upload it to **Google Drive** (Anyone with the link
+  -> Viewer) or **YouTube Unlisted** and share the link with the evaluator.
 
 ## 4. Five-minute run sheet
 
@@ -127,7 +126,7 @@ workflow block: unsupported findings are excluded from the approval queue
 24 passed in ~8s
 ```
 
-## 6. If you choose a live five-minute demonstration instead
+## 6. Live five-minute demonstration notes (default format)
 
 Use the same run sheet and pre-flight steps, with these adjustments:
 
@@ -163,9 +162,9 @@ Use the same run sheet and pre-flight steps, with these adjustments:
 | Output encoding looks garbled in PowerShell | Set `$env:PYTHONIOENCODING='utf-8'` before running scripts. |
 | Recording runs over 5:30 | Trim the architecture narration and skip live curl; the walkthrough helper already covers the API checks. |
 
-## 8. After recording
+## 8. After the demo / submission
 
-1. Upload the video and set link access to "Anyone with the link".
-2. Paste the link into `SUBMISSION.md` (top block and Section 4).
-3. Keep a backup copy locally and do not delete the Render service during the
+1. If a recording was made, upload it and set link access to "Anyone with the link".
+2. Keep a backup copy locally and do not delete the Render service during the
    72-hour evaluation window.
+3. Keep the Render `API_KEY` private and rotate it if it is ever exposed.

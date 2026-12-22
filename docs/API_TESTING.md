@@ -8,7 +8,7 @@ documentation formats, a ready-to-run curl request, and expected responses.
 - **Base URL (live):** `https://rkitect-ai.onrender.com`
 - **Health check:** public, no API key.
 - **Business endpoints (`/v1/...`):** require the header
-  `X-API-Key: <API_KEY>`.
+  `X-API-Key: $RKITECT_API_KEY`.
   - Missing header: `401` with `error.code = "missing_api_key"`.
   - Wrong header: `403` with `error.code = "invalid_api_key"`.
 - The live `API_KEY` is managed in the Render dashboard
@@ -39,12 +39,13 @@ documentation formats, a ready-to-run curl request, and expected responses.
 
 ## Ready-to-run curl request
 
-Run from the repository root so the relative fixture path resolves. Replace
-`<YOUR_API_KEY>` with the Render `API_KEY` value.
+Run from the repository root so the relative fixture path resolves. Set
+`RKITECT_API_KEY` in your shell to the key shared privately; it is never stored
+in the repository.
 
 ```bash
 curl -sS -X POST "https://rkitect-ai.onrender.com/v1/reviews" \
-  -H "X-API-Key: <YOUR_API_KEY>" \
+  -H "X-API-Key: $RKITECT_API_KEY" \
   -H "Content-Type: application/json" \
   --data-binary @tests/fixtures/sample_plan.json
 ```
@@ -71,7 +72,7 @@ status line and headers.
 ### PowerShell (Windows) equivalent
 
 ```powershell
-$env:RKITECT_API_KEY = "<YOUR_API_KEY>"
+$env:RKITECT_API_KEY = Read-Host -Prompt "API key"
 curl.exe -sS -X POST "https://rkitect-ai.onrender.com/v1/reviews" `
   -H "X-API-Key: $env:RKITECT_API_KEY" `
   -H "Content-Type: application/json" `
@@ -102,15 +103,15 @@ Expected: `{"status":"ok","service":"Rkitect AI","environment":"production"}`.
 ### Retrieve a review
 
 ```bash
-curl -sS "https://rkitect-ai.onrender.com/v1/reviews/<RUN_ID>" \
-  -H "X-API-Key: <YOUR_API_KEY>"
+curl -sS "https://rkitect-ai.onrender.com/v1/reviews/$RUN_ID" \
+  -H "X-API-Key: $RKITECT_API_KEY"
 ```
 
 ### Retrieve traces
 
 ```bash
-curl -sS "https://rkitect-ai.onrender.com/v1/reviews/<RUN_ID>/traces" \
-  -H "X-API-Key: <YOUR_API_KEY>"
+curl -sS "https://rkitect-ai.onrender.com/v1/reviews/$RUN_ID/traces" \
+  -H "X-API-Key: $RKITECT_API_KEY"
 ```
 
 Response shape: `{"run_id": "...", "status": "...", "traces": [...]}`.
@@ -118,10 +119,10 @@ Response shape: `{"run_id": "...", "status": "...", "traces": [...]}`.
 ### Submit approval decisions
 
 ```bash
-curl -sS -X POST "https://rkitect-ai.onrender.com/v1/reviews/<RUN_ID>/decisions" \
-  -H "X-API-Key: <YOUR_API_KEY>" \
+curl -sS -X POST "https://rkitect-ai.onrender.com/v1/reviews/$RUN_ID/decisions" \
+  -H "X-API-Key: $RKITECT_API_KEY" \
   -H "Content-Type: application/json" \
-  --data '{"decisions":[{"finding_id":"<FINDING_ID>","decision":"accepted"}]}'
+  --data '{"decisions":[{"finding_id":"'$FINDING_ID'","decision":"accepted"}]}'
 ```
 
 - Requires one `accepted` or `rejected` decision per pending finding.
@@ -137,7 +138,7 @@ curl -sS -X POST "https://rkitect-ai.onrender.com/v1/reviews/<RUN_ID>/decisions"
       "code": "review_not_awaiting_approval",
       "message": "Decisions can only be submitted while a review awaits approval",
       "details": null,
-      "run_id": "<RUN_ID>"
+      "run_id": "2e1baa78-eafb-410b-9b31-0c64c43343bf"
     }
   }
   ```
@@ -146,7 +147,7 @@ curl -sS -X POST "https://rkitect-ai.onrender.com/v1/reviews/<RUN_ID>/decisions"
 
 ```bash
 curl -sS -X POST "https://rkitect-ai.onrender.com/v1/reviews" \
-  -H "X-API-Key: <YOUR_API_KEY>" \
+  -H "X-API-Key: $RKITECT_API_KEY" \
   -F "file=@tests/fixtures/sample_plan.json;type=application/json"
 ```
 
@@ -183,7 +184,7 @@ For a scripted end-to-end check of the deployed API (health, submit, retrieve,
 decisions behavior, invalid-plan validation):
 
 ```powershell
-$env:RKITECT_API_KEY = "<YOUR_API_KEY>"
+$env:RKITECT_API_KEY = Read-Host -Prompt "API key"
 .\.venv\Scripts\python.exe -m scripts.demo_api_walkthrough
 ```
 
