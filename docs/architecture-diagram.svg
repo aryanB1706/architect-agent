@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1080" viewBox="0 0 1800 1080" role="img" aria-label="Rkitect AI architecture diagram">
+<defs>
+  <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+  </filter>
+  <marker id="arrow" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L9,4.5 L0,9 z" fill="#475569"/>
+  </marker>
+  <marker id="arrow-dotted" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L9,4.5 L0,9 z" fill="#64748B"/>
+  </marker>
+  <marker id="arrow-amber" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L9,4.5 L0,9 z" fill="#B45309"/>
+  </marker>
+  <marker id="arrow-amber-back" markerWidth="9" markerHeight="9" refX="1.5" refY="4.5" orient="auto" markerUnits="strokeWidth">
+    <path d="M9,0 L0,4.5 L9,9 z" fill="#B45309"/>
+  </marker>
+</defs>
+<style>
+  text { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+</style>
+<rect width="1800" height="1080" fill="#F4F7FB"/>
+
+<text x="30" y="42" font-size="29" fill="#0F172A" font-weight="700" text-anchor="start">Rkitect AI · System Architecture</text>
+<text x="30" y="69" font-size="13.5" fill="#475569" font-weight="400" text-anchor="start">One compact view: workflow stages &amp; agents, deterministic tools, shared state, human approval, and failure handling</text>
+<line x1="1210" y1="39" x2="1244" y2="39" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1252" y="43" font-size="11" fill="#475569" font-weight="400" text-anchor="start">workflow flow</text>
+<line x1="1360" y1="39" x2="1394" y2="39" stroke="#B45309" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-amber)"/>
+<text x="1402" y="43" font-size="11" fill="#475569" font-weight="400" text-anchor="start">approval / resume</text>
+<line x1="1532" y1="39" x2="1566" y2="39" stroke="#64748B" stroke-width="1.8" stroke-dasharray="2 6" stroke-linecap="round" marker-end="url(#arrow-dotted)"/>
+<text x="1574" y="43" font-size="11" fill="#475569" font-weight="400" text-anchor="start">shared service</text>
+<text x="30" y="111" font-size="12.5" fill="#64748B" font-weight="700" text-anchor="start" letter-spacing="0.5">1 · REVIEW WORKFLOW  (LangGraph StateGraph · run_id = thread_id)</text>
+<text x="1770" y="111" font-size="11" fill="#64748B" font-weight="500" text-anchor="end" font-style="italic">every node emits started / completed / failed trace events</text>
+<rect x="30" y="128" width="190" height="220" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="46" y="128" width="52" height="4" rx="2" fill="#2563EB"/>
+<text x="46" y="162" font-size="16" fill="#0F172A" font-weight="700" text-anchor="start">API Ingest</text>
+<text x="46" y="181" font-size="10.8" fill="#475569" font-weight="400" text-anchor="start">FastAPI · POST /v1/reviews</text>
+<text x="46" y="211" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start">Pydantic v2 plan check</text>
+<text x="46" y="231" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start">schema_version validation</text>
+<text x="46" y="251" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start">MAX_PLAN_BYTES guard</text>
+<text x="46" y="271" font-size="11.5" fill="#475569" font-weight="400" text-anchor="start">plan_hash + run_id</text>
+<rect x="46" y="306" width="158" height="24" rx="12.0" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="125.0" y="321.85" font-size="11" fill="#2563EB" font-weight="600" text-anchor="middle">status: queued</text>
+<rect x="250" y="128" width="210" height="220" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="266" y="128" width="52" height="4" rx="2" fill="#7C3AED"/>
+<text x="266" y="162" font-size="15.5" fill="#0F172A" font-weight="700" text-anchor="start">Brief Analyst Agent</text>
+<text x="266" y="181" font-size="10.8" fill="#475569" font-weight="400" text-anchor="start">LLM structured output</text>
+<text x="266" y="211" font-size="11.2" fill="#475569" font-weight="400" text-anchor="start">extracts required rooms,</text>
+<text x="266" y="231" font-size="11.2" fill="#475569" font-weight="400" text-anchor="start">goals, preferences, constraints,</text>
+<text x="266" y="251" font-size="11.2" fill="#475569" font-weight="400" text-anchor="start">furniture needs, success criteria,</text>
+<text x="266" y="271" font-size="11.2" fill="#475569" font-weight="400" text-anchor="start">assumptions and unknowns</text>
+<rect x="266" y="306" width="178" height="24" rx="12.0" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="355.0" y="321.85" font-size="11" fill="#7C3AED" font-weight="600" text-anchor="middle">→ StructuredBrief</text>
+<rect x="490" y="128" width="200" height="220" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="506" y="128" width="52" height="4" rx="2" fill="#7C3AED"/>
+<text x="506" y="162" font-size="15.2" fill="#0F172A" font-weight="700" text-anchor="start">Uncertainty Detection</text>
+<text x="506" y="181" font-size="10.5" fill="#475569" font-weight="400" text-anchor="start">deterministic + optional LLM</text>
+<text x="506" y="209" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">missing north / scale / sills</text>
+<text x="506" y="228" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">ambiguous room usage</text>
+<text x="506" y="247" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">conflicting adjacency or numeric</text>
+<text x="506" y="266" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">brief ↔ plan conflicts</text>
+<text x="506" y="285" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">clarification questions</text>
+<rect x="506" y="306" width="168" height="24" rx="12.0" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="590.0" y="321.675" font-size="10.5" fill="#7C3AED" font-weight="600" text-anchor="middle">→ UncertaintyReport</text>
+<rect x="720" y="128" width="205" height="220" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="736" y="128" width="52" height="4" rx="2" fill="#0F766E"/>
+<text x="736" y="162" font-size="15.5" fill="#0F172A" font-weight="700" text-anchor="start">Plan Validation</text>
+<text x="736" y="181" font-size="10.5" fill="#0F766E" font-weight="600" text-anchor="start">validate_plan_geometry tool</text>
+<text x="736" y="209" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">room polygon validity</text>
+<text x="736" y="228" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">same-level overlaps</text>
+<text x="736" y="247" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">walls, openings &amp; widths</text>
+<text x="736" y="266" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">furniture containment</text>
+<text x="736" y="285" font-size="10.9" fill="#475569" font-weight="400" text-anchor="start">orientation / optional dims</text>
+<rect x="736" y="306" width="173" height="24" rx="12.0" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="822.5" y="321.675" font-size="10.5" fill="#B91C1C" font-weight="600" text-anchor="middle">invalid geometry → fatal</text>
+<rect x="955" y="128" width="390" height="220" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="971" y="128" width="52" height="4" rx="2" fill="#7C3AED"/>
+<text x="971" y="162" font-size="15.5" fill="#0F172A" font-weight="700" text-anchor="start">Specialist Agents · parallel fan-out</text>
+<text x="971" y="181" font-size="10.3" fill="#475569" font-weight="400" text-anchor="start">LangGraph Send() parallel dispatch · each specialist isolates failure</text>
+<rect x="971" y="194" width="94" height="30" rx="15.0" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="1018.0" y="212.57" font-size="10.2" fill="#7C3AED" font-weight="600" text-anchor="middle">Circulation</text>
+<rect x="1073" y="194" width="78" height="30" rx="15.0" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="1112.0" y="212.57" font-size="10.2" fill="#7C3AED" font-weight="600" text-anchor="middle">Daylight</text>
+<rect x="1159" y="194" width="72" height="30" rx="15.0" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="1195.0" y="212.57" font-size="10.2" fill="#7C3AED" font-weight="600" text-anchor="middle">Privacy</text>
+<rect x="1239" y="194" width="82" height="30" rx="15.0" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="1280.0" y="212.57" font-size="10.2" fill="#7C3AED" font-weight="600" text-anchor="middle">Adjacency</text>
+<rect x="971" y="232" width="180" height="30" rx="15.0" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+<text x="1061.0" y="250.57" font-size="10.2" fill="#7C3AED" font-weight="600" text-anchor="middle">Furniture clearances</text>
+<rect x="1159" y="232" width="170" height="30" rx="15.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="1244.0" y="250.57" font-size="10.2" fill="#475569" font-weight="600" text-anchor="middle">category Evidence → LLM</text>
+<text x="971" y="281" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">Each returns Pydantic AgentFinding: verified vs potential_risk,</text>
+<text x="971" y="297" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">explicit assumptions, severity, recommendation, evidence IDs.</text>
+<rect x="971" y="311" width="358" height="24" rx="12.0" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="1150.0" y="326.5" font-size="10.0" fill="#B91C1C" font-weight="600" text-anchor="middle">grounding gate: invalid / mismatched evidence excluded from approvals</text>
+<rect x="1375" y="128" width="190" height="220" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="1391" y="128" width="52" height="4" rx="2" fill="#7C3AED"/>
+<text x="1391" y="162" font-size="15.0" fill="#0F172A" font-weight="700" text-anchor="start">Coordinator Synthesis</text>
+<text x="1391" y="181" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">LLM synthesis + validation</text>
+<text x="1391" y="209" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">normalizes supported findings</text>
+<text x="1391" y="228" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">validates finding references</text>
+<text x="1391" y="247" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">records cross-agent</text>
+<text x="1391" y="266" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">disagreements with tradeoffs</text>
+<text x="1391" y="285" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">and alternatives considered</text>
+<text x="1391" y="304" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">priority: severity + confidence</text>
+<text x="1391" y="323" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">no silent overrides</text>
+<rect x="1595" y="128" width="175" height="220" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="1611" y="128" width="52" height="4" rx="2" fill="#B45309"/>
+<text x="1609" y="162" font-size="15.5" fill="#0F172A" font-weight="700" text-anchor="start">Approval Gate</text>
+<text x="1609" y="181" font-size="10.6" fill="#B45309" font-weight="600" text-anchor="start">human-in-the-loop</text>
+<text x="1609" y="204" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">supported findings:</text>
+<text x="1609" y="220" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">critical / high,</text>
+<text x="1609" y="236" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">requires_human_approval,</text>
+<text x="1609" y="252" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">or escalated → queue</text>
+<text x="1609" y="268" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">interrupt() pauses run</text>
+<text x="1609" y="284" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">status: awaiting_approval</text>
+<text x="1609" y="300" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">decisions API → resume</text>
+<text x="1609" y="316" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">Command(resume=…)</text>
+<text x="1609" y="332" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">no queue → completed</text>
+<line x1="220" y1="238" x2="248" y2="238" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="460" y1="238" x2="488" y2="238" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="690" y1="238" x2="718" y2="238" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="925" y1="238" x2="953" y2="238" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="1345" y1="238" x2="1373" y2="238" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+<line x1="1565" y1="238" x2="1593" y2="238" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+<text x="30" y="399" font-size="12.5" fill="#64748B" font-weight="700" text-anchor="start" letter-spacing="0.5">2 · SHARED SERVICES &amp; CONTROL PLANE</text>
+<rect x="30" y="410" width="660" height="175" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="46" y="410" width="52" height="4" rx="2" fill="#7C3AED"/>
+<text x="46" y="444" font-size="15.5" fill="#0F172A" font-weight="700" text-anchor="start">Shared LLM Gateway · app/agents/llm.py</text>
+<text x="46" y="463" font-size="10.8" fill="#475569" font-weight="400" text-anchor="start">single entry point for every LLM call — geometry layer never imports or calls an LLM</text>
+<text x="46" y="491" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">Groq via LangChain · Pydantic structured output · versioned prompts · token accounting</text>
+<text x="46" y="513" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">timeouts + transient retries (tenacity) · ONE validation repair attempt, then explicit failure</text>
+<text x="46" y="535" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">used by Brief Analyst · optional Uncertainty pass · all 5 Specialists · Coordinator Synthesis</text>
+<text x="46" y="557" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">secrets, prompts, raw plans and reasoning are redacted from logs and traces</text>
+<rect x="720" y="410" width="390" height="175" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="736" y="410" width="52" height="4" rx="2" fill="#0F766E"/>
+<text x="736" y="442" font-size="15.2" fill="#0F172A" font-weight="700" text-anchor="start">Deterministic Geometry Kernel</text>
+<text x="736" y="460" font-size="10.5" fill="#0F766E" font-weight="600" text-anchor="start">Shapely + Pydantic · no LLM · pure &amp; unit-testable</text>
+<text x="736" y="483.0" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">get_room_dimensions · calculate_room_area</text>
+<text x="736" y="498.5" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">get_adjacent_rooms · get_room_connections</text>
+<text x="736" y="514.0" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">get_window_information · validate_plan_geometry</text>
+<text x="736" y="529.5" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">calculate_furniture_clearance</text>
+<text x="736" y="549" font-size="10.1" fill="#0F766E" font-weight="600" text-anchor="start">EvidenceBuilder → deterministic Evidence IDs per plan_hash</text>
+<text x="736" y="566" font-size="10.1" fill="#475569" font-weight="400" text-anchor="start">specialist_evidence.py → category-scoped collectors</text>
+<rect x="1140" y="410" width="230" height="175" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="1156" y="410" width="52" height="4" rx="2" fill="#0F766E"/>
+<text x="1156" y="442" font-size="15.0" fill="#0F172A" font-weight="700" text-anchor="start">Evidence &amp; Grounding</text>
+<text x="1156" y="460" font-size="10.4" fill="#0F766E" font-weight="600" text-anchor="start">mandatory auditability gate</text>
+<text x="1156" y="482" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">id · category · value · unit · method</text>
+<text x="1156" y="496" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">provenance · limitations</text>
+<text x="1156" y="510" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">cites ≥ N valid evidence IDs</text>
+<text x="1156" y="524" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">IDs exist + category matches</text>
+<text x="1156" y="538" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">unsupported → potential_risk</text>
+<text x="1156" y="552" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">excluded from approvals/report</text>
+<text x="1156" y="566" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">verified vs potential_risk</text>
+<rect x="1400" y="410" width="370" height="175" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="1416" y="410" width="52" height="4" rx="2" fill="#B45309"/>
+<text x="1416" y="442" font-size="15.2" fill="#0F172A" font-weight="700" text-anchor="start">Human Decisions API &amp; Resume</text>
+<text x="1416" y="460" font-size="10.6" fill="#B45309" font-weight="600" text-anchor="start">POST /v1/reviews/{run_id}/decisions</text>
+<text x="1416" y="486.0" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">validates awaiting_approval + API key</text>
+<text x="1416" y="503.5" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">exactly one accepted/rejected per pending finding</text>
+<text x="1416" y="521.0" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">idempotent repeats · conflicting change → 409</text>
+<text x="1416" y="538.5" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">decisions persisted; graph resumes via Command(resume=…)</text>
+<text x="1416" y="556.0" font-size="10.7" fill="#475569" font-weight="400" text-anchor="start">never auto-approves · invalid/incomplete resume → failed</text>
+<line x1="355" y1="410" x2="355" y2="351" stroke="#64748B" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow-dotted)"/>
+<line x1="590" y1="410" x2="590" y2="351" stroke="#64748B" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow-dotted)"/>
+<path d="M 670 410 L 670 386 L 1470 386" fill="none" stroke="#64748B" stroke-width="1.7" stroke-dasharray="2 6" stroke-linecap="round"/>
+<line x1="1050" y1="386" x2="1050" y2="351" stroke="#64748B" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow-dotted)"/>
+<line x1="1470" y1="386" x2="1470" y2="351" stroke="#64748B" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow-dotted)"/>
+<line x1="822" y1="410" x2="822" y2="351" stroke="#64748B" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow-dotted)"/>
+<line x1="1020" y1="410" x2="1020" y2="351" stroke="#64748B" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow-dotted)"/>
+<line x1="1255" y1="410" x2="1255" y2="351" stroke="#64748B" stroke-width="1.7" stroke-dasharray="6 5" marker-end="url(#arrow-dotted)"/>
+<line x1="1698" y1="348" x2="1698" y2="407" stroke="#B45309" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-amber)"/>
+<line x1="1672" y1="410" x2="1672" y2="351" stroke="#B45309" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-amber)"/>
+<text x="1662" y="383" font-size="9.8" fill="#B45309" font-weight="600" text-anchor="end">decision / resume</text>
+<text x="30" y="628" font-size="12.5" fill="#64748B" font-weight="700" text-anchor="start" letter-spacing="0.3">3 · STATE, PERSISTENCE &amp; FAILURE HANDLING</text>
+<rect x="30" y="646" width="510" height="345" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="46" y="646" width="52" height="4" rx="2" fill="#4F46E5"/>
+<text x="46" y="680" font-size="15.2" fill="#0F172A" font-weight="700" text-anchor="start">ReviewState · typed, JSON-safe LangGraph state</text>
+<text x="46" y="699" font-size="10.5" fill="#475569" font-weight="400" text-anchor="start">Shared state carries review context, evidence-grounded results, approvals and traces</text>
+<text x="46" y="728" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">run_id · original_brief · client_brief · plan_geometry</text>
+<text x="46" y="747" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">structured_brief · plan_validation · geometry_tool_calls</text>
+<text x="46" y="766" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">uncertainties · clarification_questions</text>
+<text x="46" y="785" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">specialist_findings · agent_disagreements · synthesis</text>
+<text x="46" y="804" font-size="11.1" fill="#475569" font-weight="400" text-anchor="start">approval_queue · status · errors · execution_traces</text>
+<line x1="46" y1="824" x2="524" y2="824" stroke="#E2E8F0" stroke-width="1"/>
+<text x="46" y="846" font-size="11.8" fill="#4F46E5" font-weight="700" text-anchor="start">Reliable across retries and interrupts</text>
+<text x="46" y="868.0" font-size="10.8" fill="#475569" font-weight="400" text-anchor="start">merge_records reducer dedupes findings / errors / traces by id</text>
+<text x="46" y="886.5" font-size="10.8" fill="#475569" font-weight="400" text-anchor="start">nodes return partial updates; checkpoint-safe on interrupt/resume</text>
+<text x="46" y="905.0" font-size="10.8" fill="#475569" font-weight="400" text-anchor="start">PostgresSaver checkpoints in schema langgraph · thread_id = run_id</text>
+<rect x="46" y="926" width="478" height="27" rx="13.5" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="285.0" y="943.07" font-size="10.2" fill="#2563EB" font-weight="600" text-anchor="middle">status: queued → running → awaiting_approval → completed  |  failed</text>
+<rect x="560" y="646" width="370" height="345" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="576" y="646" width="52" height="4" rx="2" fill="#475569"/>
+<text x="576" y="680" font-size="15.0" fill="#0F172A" font-weight="700" text-anchor="start">PostgreSQL · two persistence planes</text>
+<text x="576" y="699" font-size="10.5" fill="#475569" font-weight="400" text-anchor="start">application tables + LangGraph checkpoint tables</text>
+<text x="576" y="728" font-size="11.5" fill="#0F172A" font-weight="700" text-anchor="start">reviews</text>
+<text x="576" y="742" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">run status, validated plan, brief, report</text>
+<text x="576" y="767" font-size="11.5" fill="#0F172A" font-weight="700" text-anchor="start">agent_findings</text>
+<text x="576" y="781" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">severity, confidence, evidence, recommendations</text>
+<text x="576" y="806" font-size="11.5" fill="#0F172A" font-weight="700" text-anchor="start">approval_decisions</text>
+<text x="576" y="820" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">pending / accepted / rejected per finding</text>
+<text x="576" y="845" font-size="11.5" fill="#0F172A" font-weight="700" text-anchor="start">agent_traces</text>
+<text x="576" y="859" font-size="10.2" fill="#475569" font-weight="400" text-anchor="start">node / tool, status, latency, error code</text>
+<line x1="576" y1="881" x2="914" y2="881" stroke="#E2E8F0" stroke-width="1"/>
+<text x="576" y="902" font-size="11.8" fill="#475569" font-weight="700" text-anchor="start">Transactions &amp; idempotency</text>
+<text x="576" y="923.0" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">session_scope / get_db / transaction helpers</text>
+<text x="576" y="941.5" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">row lock or version check on state transitions</text>
+<text x="576" y="960.0" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">repositories encapsulate queries; retries are safe</text>
+<rect x="950" y="646" width="420" height="345" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="966" y="646" width="52" height="4" rx="2" fill="#B91C1C"/>
+<text x="966" y="680" font-size="15.2" fill="#0F172A" font-weight="700" text-anchor="start">Failure handling &amp; isolation</text>
+<text x="966" y="699" font-size="10.5" fill="#B91C1C" font-weight="600" text-anchor="start">explicit, isolated where safe, traced, never silent</text>
+<text x="966" y="726" font-size="10.15" fill="#475569" font-weight="400" text-anchor="start">Run-level fatal: node/tool error → error + failed trace → workflow_failed</text>
+<text x="966" y="746" font-size="10.15" fill="#475569" font-weight="400" text-anchor="start">Specialist failure isolated → recorded; run continues with partial findings</text>
+<text x="966" y="766" font-size="10.15" fill="#475569" font-weight="400" text-anchor="start">LLM: transient retry · one output repair · then explicit failure</text>
+<text x="966" y="786" font-size="10.15" fill="#475569" font-weight="400" text-anchor="start">Plan validation: invalid geometry → explicit fatal error</text>
+<text x="966" y="806" font-size="10.15" fill="#475569" font-weight="400" text-anchor="start">Approval resume: missing / invalid / incomplete → failed, redacted</text>
+<text x="966" y="826" font-size="10.15" fill="#475569" font-weight="400" text-anchor="start">API envelopes: 401/403 · 422 · 413 · 415 · 409 · 503 DB · safe 500</text>
+<text x="966" y="846" font-size="10.15" fill="#475569" font-weight="400" text-anchor="start">Unsupported claims never reach approval or the approved report</text>
+<line x1="966" y1="861" x2="1354" y2="861" stroke="#E2E8F0" stroke-width="1"/>
+<text x="966" y="883" font-size="11.8" fill="#B91C1C" font-weight="700" text-anchor="start">Grounding quarantine</text>
+<text x="966" y="905" font-size="10.4" fill="#475569" font-weight="400" text-anchor="start">missing / unknown / mismatched citations → grounding_status unsupported</text>
+<text x="966" y="924" font-size="10.4" fill="#475569" font-weight="400" text-anchor="start">downgraded to potential_risk; excluded from approvals and report</text>
+<text x="966" y="943" font-size="10.4" fill="#475569" font-weight="400" text-anchor="start">surfaced as a limitation, never silently dropped</text>
+<rect x="1390" y="646" width="380" height="345" rx="14" fill="#FFFFFF" stroke="#D7E0EC" stroke-width="1.2" filter="url(#shadow)"/>
+<rect x="1406" y="646" width="52" height="4" rx="2" fill="#2563EB"/>
+<text x="1406" y="680" font-size="15.2" fill="#0F172A" font-weight="700" text-anchor="start">Runtime &amp; deployment</text>
+<text x="1406" y="699" font-size="10.5" fill="#475569" font-weight="400" text-anchor="start">FastAPI + Uvicorn container on Render</text>
+<text x="1406" y="727.0" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">Docker (python:3.12-slim, non-root user)</text>
+<text x="1406" y="745.5" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">startup: alembic upgrade head → Uvicorn :$PORT</text>
+<text x="1406" y="764.0" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">Render HTTPS edge → managed PostgreSQL</text>
+<text x="1406" y="782.5" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">APP_ENV=production: /docs + OpenAPI off</text>
+<text x="1406" y="801.0" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">ALLOWED_HOSTS · optional CORS · X-API-Key</text>
+<text x="1406" y="819.5" font-size="10.6" fill="#475569" font-weight="400" text-anchor="start">GET /health public · log redaction on</text>
+<line x1="1406" y1="850" x2="1754" y2="850" stroke="#E2E8F0" stroke-width="1"/>
+<text x="1406" y="873" font-size="11.8" fill="#2563EB" font-weight="700" text-anchor="start">Current boundary</text>
+<text x="1406" y="895.0" font-size="10.5" fill="#475569" font-weight="400" text-anchor="start">POST /v1/reviews persists a queued run</text>
+<text x="1406" y="913.5" font-size="10.5" fill="#475569" font-weight="400" text-anchor="start">execute_review_run() invokes graph in-process</text>
+<text x="1406" y="932.0" font-size="10.5" fill="#475569" font-weight="400" text-anchor="start">durable background worker not yet wired</text>
+<text x="900" y="1044" font-size="12.2" fill="#475569" font-weight="500" text-anchor="middle" font-style="italic">Core invariant: deterministic geometry produces Evidence → LLM agents reason only over and cite it → grounding + human approval + explicit failure paths keep every recommendation auditable.</text>
+</svg>

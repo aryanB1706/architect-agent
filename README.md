@@ -4,6 +4,8 @@ Agentic AI architectural design review system. Rkitect AI accepts a structured J
 
 **Status:** PostgreSQL persistence, plan and review APIs, deterministic geometry/evidence tools, the Brief Analyst, uncertainty detection, five grounded specialist agents, coordinator synthesis, and a checkpointable LangGraph review workflow are implemented. The workflow supports parallel specialist fan-out, failure isolation, run-level failure routing, execution traces, and a validated human-approval interrupt/resume path. The API currently persists queued reviews but is not yet connected to a background runner that invokes this graph.
 
+**Assignment submission package:** [`SUBMISSION.md`](SUBMISSION.md) indexes the repository setup and environment reference, live endpoint and 72-hour availability notes, static OpenAPI/Postman docs with a ready-to-run curl request, five-minute demo runbook, architecture diagram, and evidence (tests, evaluation case, development log, and `AGENTS.md`). Live deployment: https://rkitect-ai.onrender.com.
+
 ## Scope
 
 In scope:
@@ -26,6 +28,8 @@ Out of scope for now:
 - Full daylight simulation. Daylight checks are explicit proxies.
 
 ## Architecture
+
+A one-page diagram covering workflow stages and agents, deterministic tools, shared state, human approval, and failure handling is available as [`PNG`](docs/architecture-diagram.png), [`SVG`](docs/architecture-diagram.svg), and [`PDF`](docs/architecture-diagram.pdf), with reading notes in [`docs/ARCHITECTURE_DIAGRAM.md`](docs/ARCHITECTURE_DIAGRAM.md). The simplified flow below summarizes the pipeline.
 
 ```mermaid
 flowchart TD
@@ -202,7 +206,7 @@ LangGraph checkpoint tables live in a dedicated `langgraph` schema managed by `P
 | `GET` | `/v1/reviews/{run_id}/traces` | Ordered execution events | Implemented |
 | `POST` | `/v1/reviews/{run_id}/cancel` | Cancel a non-terminal run | Planned |
 
-Swagger UI is available at `/docs` outside production. Business endpoints require `X-API-Key`; `/health` is public. Review submission accepts either `application/json` or `multipart/form-data` with a JSON file in the `file` field. Plans are validated against the Pydantic v2 schema and capped by `MAX_PLAN_BYTES`. Errors use `{ "error": { "code", "message", "details", "run_id" } }`.
+Swagger UI is available at `/docs` outside production; production disables `/docs` and `/openapi.json` for security. Static API documentation is provided in [`docs/API_TESTING.md`](docs/API_TESTING.md), [`docs/openapi.json`](docs/openapi.json), and the importable Postman collection [`docs/postman_collection.json`](docs/postman_collection.json). Business endpoints require `X-API-Key`; `/health` is public. Review submission accepts either `application/json` or `multipart/form-data` with a JSON file in the `file` field. Plans are validated against the Pydantic v2 schema and capped by `MAX_PLAN_BYTES`. Errors use `{ "error": { "code", "message", "details", "run_id" } }`.
 
 The current review endpoint persists the validated plan and creates a `queued` run; it does not execute agents or transition the run automatically yet. The workflow is callable through `build_review_graph()`, `run_review()`, and `resume_review()` in `app/orchestration/graph.py`, and `execute_review_run()` persists every stage result, approval queue entry, decision, and trace to PostgreSQL. Durable background processing of queued runs remains future work.
 
@@ -329,7 +333,12 @@ python -m scripts.demo_deterministic_checks
 
 # Live Groq run: real agents, paced for the free-tier 8k TPM limit.
 python -m scripts.demo_live_workflow
+
+# Live deployed API walkthrough (set RKITECT_API_KEY first; no local DB needed).
+python -m scripts.demo_api_walkthrough
 ```
+
+[`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) is the five-minute recorded or live demonstration runbook with pre-flight checks, exact commands, expected outputs, and troubleshooting.
 
 ## Deployment (HTTPS)
 

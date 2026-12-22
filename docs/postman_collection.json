@@ -1,0 +1,250 @@
+{
+  "info": {
+    "_postman_id": "1509f014-1797-45b1-9b24-b0effd7cb317",
+    "name": "Rkitect AI API",
+    "description": "Rkitect AI design-review API (v1).\n\nSetup:\n1. Set the `base_url` collection variable (default: https://rkitect-ai.onrender.com).\n2. Set the `api_key` collection variable to the Render `API_KEY` value. Keep it secret; never commit a real key to the repository.\n3. Run `Health check` (public), then `Submit review` (saves `run_id` automatically), then `Get review` and `Get traces`.\n\nNote: new reviews are persisted with status `queued`. The `POST /v1/reviews/{run_id}/decisions` request returns 200 only while a run is `awaiting_approval`; a queued run returns 409. Production disables live `/docs` and `/openapi.json`; a static OpenAPI snapshot is in `docs/openapi.json`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://rkitect-ai.onrender.com"
+    },
+    {
+      "key": "api_key",
+      "value": "",
+      "type": "secret"
+    },
+    {
+      "key": "run_id",
+      "value": ""
+    },
+    {
+      "key": "finding_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check (public)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Environment is reported\", () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(\"ok\");",
+              "  pm.expect(body.environment).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Public liveness check. No API key required."
+      }
+    },
+    {
+      "name": "Submit review",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+              "pm.test(\"Run is queued and run_id is returned\", () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.status).to.eql(\"queued\");",
+              "  pm.expect(body.run_id).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set(\"run_id\", body.run_id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"schema_version\": \"1.0\",\n  \"project\": {\n    \"id\": \"demo-apartment\",\n    \"name\": \"Two-bedroom apartment\",\n    \"units\": \"mm\",\n    \"north_angle_deg\": 0\n  },\n  \"brief\": {\n    \"text\": \"Two-bedroom apartment with a bright living area, a kitchen open to the living room, and a quiet primary bedroom that does not open directly onto the living room.\",\n    \"goals\": [\n      \"Provide daylight in the living room\",\n      \"Keep the kitchen directly adjacent to the living room\",\n      \"Give the primary bedroom privacy from the living room\"\n    ],\n    \"assumptions\": []\n  },\n  \"levels\": [\n    {\n      \"id\": \"L1\",\n      \"elevation_mm\": 0,\n      \"rooms\": [\n        {\n          \"id\": \"room-living\",\n          \"name\": \"Living\",\n          \"type\": \"living\",\n          \"polygon\": [\n            [\n              0,\n              0\n            ],\n            [\n              5000,\n              0\n            ],\n            [\n              5000,\n              4200\n            ],\n            [\n              0,\n              4200\n            ]\n          ]\n        },\n        {\n          \"id\": \"room-kitchen\",\n          \"name\": \"Kitchen\",\n          \"type\": \"kitchen\",\n          \"polygon\": [\n            [\n              5000,\n              0\n            ],\n            [\n              9000,\n              0\n            ],\n            [\n              9000,\n              4200\n            ],\n            [\n              5000,\n              4200\n            ]\n          ]\n        },\n        {\n          \"id\": \"room-primary\",\n          \"name\": \"Primary bedroom\",\n          \"type\": \"bedroom\",\n          \"polygon\": [\n            [\n              0,\n              4200\n            ],\n            [\n              4200,\n              4200\n            ],\n            [\n              4200,\n              7000\n            ],\n            [\n              0,\n              7000\n            ]\n          ]\n        },\n        {\n          \"id\": \"room-bedroom-2\",\n          \"name\": \"Bedroom 2\",\n          \"type\": \"bedroom\",\n          \"polygon\": [\n            [\n              4200,\n              4200\n            ],\n            [\n              7200,\n              4200\n            ],\n            [\n              7200,\n              7000\n            ],\n            [\n              4200,\n              7000\n            ]\n          ]\n        },\n        {\n          \"id\": \"room-bath\",\n          \"name\": \"Bathroom\",\n          \"type\": \"bathroom\",\n          \"polygon\": [\n            [\n              7200,\n              4200\n            ],\n            [\n              9000,\n              4200\n            ],\n            [\n              9000,\n              7000\n            ],\n            [\n              7200,\n              7000\n            ]\n          ]\n        }\n      ],\n      \"walls\": [\n        {\n          \"id\": \"wall-living-south\",\n          \"start\": [\n            0,\n            0\n          ],\n          \"end\": [\n            5000,\n            0\n          ],\n          \"thickness_mm\": 200,\n          \"type\": \"exterior\"\n        },\n        {\n          \"id\": \"wall-living-west\",\n          \"start\": [\n            0,\n            0\n          ],\n          \"end\": [\n            0,\n            4200\n          ],\n          \"thickness_mm\": 200,\n          \"type\": \"exterior\"\n        },\n        {\n          \"id\": \"wall-living-kitchen\",\n          \"start\": [\n            5000,\n            0\n          ],\n          \"end\": [\n            5000,\n            4200\n          ],\n          \"thickness_mm\": 120,\n          \"type\": \"interior\"\n        },\n        {\n          \"id\": \"wall-kitchen-south\",\n          \"start\": [\n            5000,\n            0\n          ],\n          \"end\": [\n            9000,\n            0\n          ],\n          \"thickness_mm\": 200,\n          \"type\": \"exterior\"\n        },\n        {\n          \"id\": \"wall-kitchen-east\",\n          \"start\": [\n            9000,\n            0\n          ],\n          \"end\": [\n            9000,\n            4200\n          ],\n          \"thickness_mm\": 200,\n          \"type\": \"exterior\"\n        },\n        {\n          \"id\": \"wall-living-primary\",\n          \"start\": [\n            0,\n            4200\n          ],\n          \"end\": [\n            4200,\n            4200\n          ],\n          \"thickness_mm\": 120,\n          \"type\": \"interior\"\n        },\n        {\n          \"id\": \"wall-living-bedroom-2\",\n          \"start\": [\n            4200,\n            4200\n          ],\n          \"end\": [\n            5000,\n            4200\n          ],\n          \"thickness_mm\": 120,\n          \"type\": \"interior\"\n        },\n        {\n          \"id\": \"wall-bedroom2-bath\",\n          \"start\": [\n            7200,\n            4200\n          ],\n          \"end\": [\n            7200,\n            7000\n          ],\n          \"thickness_mm\": 120,\n          \"type\": \"interior\"\n        },\n        {\n          \"id\": \"wall-primary-north\",\n          \"start\": [\n            0,\n            7000\n          ],\n          \"end\": [\n            4200,\n            7000\n          ],\n          \"thickness_mm\": 200,\n          \"type\": \"exterior\"\n        },\n        {\n          \"id\": \"wall-bedroom2-north\",\n          \"start\": [\n            4200,\n            7000\n          ],\n          \"end\": [\n            7200,\n            7000\n          ],\n          \"thickness_mm\": 200,\n          \"type\": \"exterior\"\n        },\n        {\n          \"id\": \"wall-bath-east\",\n          \"start\": [\n            9000,\n            4200\n          ],\n          \"end\": [\n            9000,\n            7000\n          ],\n          \"thickness_mm\": 200,\n          \"type\": \"exterior\"\n        }\n      ],\n      \"doors\": [\n        {\n          \"id\": \"door-entry\",\n          \"type\": \"entry\",\n          \"wall_id\": \"wall-living-south\",\n          \"position\": [\n            600,\n            0\n          ],\n          \"width_mm\": 1000,\n          \"connects\": [\n            \"exterior\",\n            \"room-living\"\n          ]\n        },\n        {\n          \"id\": \"door-living-kitchen\",\n          \"type\": \"interior\",\n          \"wall_id\": \"wall-living-kitchen\",\n          \"position\": [\n            5000,\n            2000\n          ],\n          \"width_mm\": 900,\n          \"connects\": [\n            \"room-living\",\n            \"room-kitchen\"\n          ]\n        },\n        {\n          \"id\": \"door-living-primary\",\n          \"type\": \"interior\",\n          \"wall_id\": \"wall-living-primary\",\n          \"position\": [\n            2000,\n            4200\n          ],\n          \"width_mm\": 900,\n          \"connects\": [\n            \"room-living\",\n            \"room-primary\"\n          ]\n        },\n        {\n          \"id\": \"door-living-bedroom-2\",\n          \"type\": \"interior\",\n          \"wall_id\": \"wall-living-bedroom-2\",\n          \"position\": [\n            4600,\n            4200\n          ],\n          \"width_mm\": 800,\n          \"connects\": [\n            \"room-living\",\n            \"room-bedroom-2\"\n          ]\n        },\n        {\n          \"id\": \"door-bedroom-2-bath\",\n          \"type\": \"interior\",\n          \"wall_id\": \"wall-bedroom2-bath\",\n          \"position\": [\n            7200,\n            5500\n          ],\n          \"width_mm\": 800,\n          \"connects\": [\n            \"room-bedroom-2\",\n            \"room-bath\"\n          ]\n        }\n      ],\n      \"windows\": [\n        {\n          \"id\": \"win-living-south\",\n          \"room_id\": \"room-living\",\n          \"wall_id\": \"wall-living-south\",\n          \"position\": [\n            2800,\n            0\n          ],\n          \"width_mm\": 1800,\n          \"orientation_deg\": 180\n        },\n        {\n          \"id\": \"win-kitchen-south\",\n          \"room_id\": \"room-kitchen\",\n          \"wall_id\": \"wall-kitchen-south\",\n          \"position\": [\n            7000,\n            0\n          ],\n          \"width_mm\": 1500,\n          \"orientation_deg\": 180\n        },\n        {\n          \"id\": \"win-primary-north\",\n          \"room_id\": \"room-primary\",\n          \"wall_id\": \"wall-primary-north\",\n          \"position\": [\n            2100,\n            7000\n          ],\n          \"width_mm\": 1800,\n          \"orientation_deg\": 0\n        },\n        {\n          \"id\": \"win-bedroom-2-north\",\n          \"room_id\": \"room-bedroom-2\",\n          \"wall_id\": \"wall-bedroom2-north\",\n          \"position\": [\n            5700,\n            7000\n          ],\n          \"width_mm\": 1200,\n          \"orientation_deg\": 0\n        },\n        {\n          \"id\": \"win-bath-east\",\n          \"room_id\": \"room-bath\",\n          \"wall_id\": \"wall-bath-east\",\n          \"position\": [\n            9000,\n            5600\n          ],\n          \"width_mm\": 600,\n          \"orientation_deg\": 90\n        }\n      ],\n      \"furniture\": [\n        {\n          \"id\": \"furn-sofa\",\n          \"room_id\": \"room-living\",\n          \"type\": \"sofa\",\n          \"footprint\": [\n            [\n              800,\n              200\n            ],\n            [\n              3000,\n              200\n            ],\n            [\n              3000,\n              1100\n            ],\n            [\n              800,\n              1100\n            ]\n          ],\n          \"required_clearance_mm\": 600\n        },\n        {\n          \"id\": \"furn-dining-table\",\n          \"room_id\": \"room-living\",\n          \"type\": \"dining_table\",\n          \"footprint\": [\n            [\n              3300,\n              2200\n            ],\n            [\n              4700,\n              2200\n            ],\n            [\n              4700,\n              3000\n            ],\n            [\n              3300,\n              3000\n            ]\n          ],\n          \"required_clearance_mm\": 900\n        },\n        {\n          \"id\": \"furn-bed-primary\",\n          \"room_id\": \"room-primary\",\n          \"type\": \"bed\",\n          \"footprint\": [\n            [\n              600,\n              5200\n            ],\n            [\n              2400,\n              5200\n            ],\n            [\n              2400,\n              7000\n            ],\n            [\n              600,\n              7000\n            ]\n          ],\n          \"required_clearance_mm\": 700\n        },\n        {\n          \"id\": \"furn-kitchen-island\",\n          \"room_id\": \"room-kitchen\",\n          \"type\": \"kitchen_island\",\n          \"footprint\": [\n            [\n              6200,\n              1200\n            ],\n            [\n              7800,\n              1200\n            ],\n            [\n              7800,\n              2100\n            ],\n            [\n              6200,\n              2100\n            ]\n          ],\n          \"required_clearance_mm\": 900\n        }\n      ]\n    }\n  ],\n  \"constraints\": [\n    {\n      \"id\": \"C1\",\n      \"type\": \"min_clearance\",\n      \"target\": \"furn-sofa\",\n      \"value\": 600,\n      \"unit\": \"mm\",\n      \"priority\": \"high\",\n      \"source\": \"brief\"\n    },\n    {\n      \"id\": \"C2\",\n      \"type\": \"min_window_to_floor_ratio\",\n      \"target\": \"room-living\",\n      \"value\": 0.125,\n      \"unit\": \"ratio\",\n      \"priority\": \"medium\",\n      \"source\": \"brief\"\n    }\n  ],\n  \"adjacency_requirements\": [\n    {\n      \"id\": \"A1\",\n      \"room_a\": \"room-kitchen\",\n      \"room_b\": \"room-living\",\n      \"relation\": \"required\",\n      \"priority\": \"high\",\n      \"source\": \"brief\"\n    },\n    {\n      \"id\": \"A2\",\n      \"room_a\": \"room-primary\",\n      \"room_b\": \"room-living\",\n      \"relation\": \"prohibited_direct_access\",\n      \"priority\": \"medium\",\n      \"source\": \"brief\"\n    }\n  ],\n  \"metadata\": {\n    \"author\": \"demo\",\n    \"notes\": \"Fixture for schema, geometry, and pipeline tests\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/reviews",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "reviews"
+          ]
+        },
+        "description": "Queue a design review from a structured ApartmentPlan JSON body (sample: tests/fixtures/sample_plan.json). Returns 202 and persists the run with status `queued`. The request fails with 401/403 without a valid API key, 413 when the plan exceeds MAX_PLAN_BYTES, 415 for an unsupported content type, and 422 when the plan schema is invalid."
+      }
+    },
+    {
+      "name": "Get review",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Returned run_id matches collection variable\", () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.run_id).to.eql(pm.collectionVariables.get(\"run_id\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v1/reviews/{{run_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "reviews",
+            "{{run_id}}"
+          ]
+        },
+        "description": "Retrieve persisted review status, findings, approvals, and traces."
+      }
+    },
+    {
+      "name": "Get traces",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.expect(body.run_id).to.eql(pm.collectionVariables.get('run_id'));",
+              "pm.expect(body.traces).to.be.an('array');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v1/reviews/{{run_id}}/traces",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "reviews",
+            "{{run_id}}",
+            "traces"
+          ]
+        },
+        "description": "Retrieve chronological sanitized execution traces for the run."
+      }
+    },
+    {
+      "name": "Submit decisions (awaiting_approval runs)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Expected 200 while the run is awaiting_approval;",
+              "// a queued run returns 409 review_not_awaiting_approval.",
+              "pm.test(\"Status is 200 or 409\", () => pm.expect([200, 409]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decisions\": [\n    {\n      \"finding_id\": \"{{finding_id}}\",\n      \"decision\": \"accepted\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/v1/reviews/{{run_id}}/decisions",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "reviews",
+            "{{run_id}}",
+            "decisions"
+          ]
+        },
+        "description": "Submit one accepted/rejected decision per pending finding while the run is `awaiting_approval`. Set `finding_id` to a pending finding ID. Repeating the same decision is idempotent; a different decision returns 409. New runs from POST /v1/reviews remain `queued` until a background worker is connected, so the current live queue path returns 409 review_not_awaiting_approval."
+      }
+    }
+  ]
+}
