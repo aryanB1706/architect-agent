@@ -24,7 +24,7 @@ log; this document explains what changed and why.
 | 2026-12-22 | `c5d064a` | Render deployment configuration | `render.yaml` Blueprint (Docker web + Render Postgres), production runtime requirements, startup migrations, `DATABASE_URL` support, trusted hosts/CORS, production error handling, deployment tests and runbook. |
 | 2026-12-22 | `6e2d5f7` | Free-tier Render fix | Removed `maxShutdownDelaySeconds`, which Render rejects on free-tier services. |
 | 2026-12-22 | `e6d3130` | Dockerfile fix | Replaced invalid Compose-style `CMD-SHELL` health-check syntax with Dockerfile `CMD`, unblocking the Render build. |
-| 2026-12-22 | submission docs | Submission package | Architecture diagram (PNG/SVG/PDF), API testing assets (static OpenAPI, Postman collection), demo runbook, live API walkthrough helper, development log, and `SUBMISSION.md`. |
+| 2026-12-22 | `13fa629` | Submission package | Architecture diagram (PNG/SVG/PDF), API testing assets (static OpenAPI, Postman collection), demo runbook, live API walkthrough helper, development log, and `SUBMISSION.md`. |
 
 ## 2. Key design decisions
 
