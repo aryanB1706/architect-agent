@@ -15,7 +15,6 @@ services:
     dockerCommand: /usr/local/bin/rkitect-start
     healthCheckPath: /health
     autoDeployTrigger: commit
-    maxShutdownDelaySeconds: 30
     envVars:
       - key: APP_NAME
         value: Rkitect AI
