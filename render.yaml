@@ -1,0 +1,84 @@
+# Render Blueprint for Rkitect AI.
+# Secrets are never stored here: values marked sync:false are entered in Render.
+# The free web plan spins down after 15 minutes idle; use plan: starter or an
+# external /health ping for an uninterrupted 72-hour evaluation window.
+# See docs/RENDER_DEPLOYMENT.md for the full deployment and verification runbook.
+services:
+  - type: web
+    name: rkitect-ai
+    runtime: docker
+    region: singapore
+    plan: free
+    rootDir: .
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    dockerCommand: /usr/local/bin/rkitect-start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: APP_NAME
+        value: Rkitect AI
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: API_KEY
+        sync: false
+      - key: API_KEY_REQUIRED
+        value: "true"
+      - key: ALLOWED_HOSTS
+        fromService:
+          name: rkitect-ai
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: CORS_ORIGINS
+        value: ""
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rkitect-ai-db
+          property: connectionString
+      - key: POSTGRES_SSLMODE
+        value: require
+      - key: DB_ECHO
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "10"
+      - key: DB_POOL_RECYCLE_SECONDS
+        value: "1800"
+      - key: CHECKPOINT_SCHEMA
+        value: langgraph
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GROQ_TEMPERATURE
+        value: "0.1"
+      - key: GROQ_MAX_TOKENS
+        value: "4096"
+      - key: LLM_TIMEOUT_SECONDS
+        value: "60"
+      - key: LLM_MAX_RETRIES
+        value: "3"
+      - key: APPROVAL_REQUIRED_SEVERITIES
+        value: high,critical
+      - key: APPROVAL_TTL_HOURS
+        value: "72"
+      - key: SPECIALIST_CONCURRENCY
+        value: "5"
+      - key: MAX_PLAN_BYTES
+        value: "2000000"
+      - key: GROUNDING_MIN_EVIDENCE
+        value: "1"
+      - key: TRACE_RETENTION_DAYS
+        value: "30"
+
+databases:
+  - name: rkitect-ai-db
+    databaseName: rkitect
+    user: rkitect
+    region: singapore
+    plan: free
+    postgresMajorVersion: "17"

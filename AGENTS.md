@@ -87,7 +87,7 @@ Dependency direction is one-way: `api -> services -> orchestration -> agents -> 
 - Repositories encapsulate queries. Services must not build SQL.
 - Use transactions for multi-step writes. Use `app/db/session.py` helpers: `get_db()` for request sessions, `session_scope()` for service/background transactions, and `transaction(session)` for explicit or nested transactions. Lock the run row or use a version check on state transitions.
 - Current indexes: `reviews(run_id)` unique, `reviews(status, created_at)`, `agent_findings(review_id, agent_name)`, `agent_findings(review_id, category)`, `approval_decisions(decision)`, `approval_decisions(finding_id)` unique, `agent_traces(review_id, created_at)`, and `agent_traces(review_id, agent_name)`.
-- Database connection settings come from `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, and optional `POSTGRES_SSLMODE`. Never hardcode credentials or build connection URLs by hand.
+- Database connection settings come from `DATABASE_URL` or `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, and optional `POSTGRES_SSLMODE`. `DATABASE_URL` overrides the discrete settings and is parsed by SQLAlchemy. Never hardcode credentials or build connection URLs by hand.
 - LangGraph checkpoint tables are managed by `PostgresSaver` in the configured schema. Do not hand-edit them.
 
 ## API rules
@@ -197,6 +197,7 @@ Implemented:
 - Alembic environment, initial migration `c59265dfaa1e_create_review_tables`, and plan payload migration `e7b6c1a0492d_add_plan_data_to_reviews`.
 - Dockerfile, Caddyfile, Compose file, tooling config.
 - `tests/fixtures/sample_plan.json`, health/API/schema tests, and database integration tests.
+- Render deployment configuration: root `render.yaml` Blueprint (Docker web service + Render Postgres), `requirements-prod.txt` pinned runtime dependencies, `deploy/render-start.sh` startup migration and Uvicorn launcher, `DATABASE_URL` settings support, production host/CORS middleware, and `docs/RENDER_DEPLOYMENT.md` runbook with environment checklist and verification curls.
 - Brief Analyst Agent (`app/agents/brief_extractor.py`), shared LangChain/Groq gateway (`app/agents/llm.py`) with structured Pydantic output, transient retries, one validation repair attempt, and token usage accounting, versioned extraction prompt, extended `StructuredBrief` schema, and mocked-LLM unit tests.
 - Uncertainty Detection Agent (`app/agents/uncertainty.py`) with deterministic checks for missing north/scale/sill heights, ambiguous room usage, conflicting adjacency/numeric constraints, brief-versus-plan conflicts, unsupported assumptions, and unknowns; optional semantic LLM pass, clarification questions, `Uncertainty`/`UncertaintyReport` schemas, and unit tests.
 - Deterministic geometry tools (`app/geometry/tools.py`) for room dimensions, room area, same-level adjacency, door connections, declared window information, furniture clearance, and plan geometry validation; unit-bearing measurements, explicit unsupported/warning flags, deterministic evidence via `EvidenceBuilder` (`app/geometry/evidence_builder.py`), evidence and geometry schemas (`app/schemas/evidence.py`, `app/schemas/geometry.py`), LangChain `StructuredTool` adapters (`app/orchestration/geometry_tools.py`), and unit tests.

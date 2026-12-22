@@ -6,9 +6,11 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app import __version__
 from app.api.v1.router import api_router
@@ -37,8 +39,23 @@ def create_app() -> FastAPI:
         version=__version__,
         docs_url="/docs" if settings.app_env != "production" else None,
         redoc_url=None,
+        openapi_url="/openapi.json" if settings.app_env != "production" else None,
         lifespan=lifespan,
     )
+    if settings.app_env == "production":
+        application.add_middleware(
+            TrustedHostMiddleware,
+            allowed_hosts=settings.allowed_hosts_list,
+        )
+    if settings.cors_origins_list:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins_list,
+            allow_credentials=False,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Content-Type", "X-API-Key"],
+        )
+
     application.include_router(api_router)
     application.include_router(api_router, prefix="/api", include_in_schema=False)
 
@@ -110,6 +127,22 @@ def create_app() -> FastAPI:
                 "error": {
                     "code": "http_error",
                     "message": message,
+                    "details": None,
+                    "run_id": None,
+                }
+            },
+        )
+
+    @application.exception_handler(Exception)
+    async def unexpected_error_handler(_: Request, exc: Exception) -> JSONResponse:
+        """Return the standard error envelope without leaking internal details."""
+        logger.error("unhandled_exception", error_type=type(exc).__name__)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": {
+                    "code": "internal_error",
+                    "message": "The request could not be completed",
                     "details": None,
                     "run_id": None,
                 }

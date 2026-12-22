@@ -255,7 +255,7 @@ All coordinates and lengths are in millimetres. Room and furniture polygons are 
 │   ├── services/                    # Review, approval, trace, grounding, runner services
 │   └── observability/               # Trace events and structured telemetry
 ├── alembic/                         # Migration environment and versions
-├── deploy/                          # Dockerfile and Caddy HTTPS configuration
+├── deploy/                          # Dockerfile, Render startup script, Caddy HTTPS configuration
 ├── scripts/                         # Verification helpers
 ├── tests/
 │   ├── fixtures/sample_plan.json    # Structured geometry fixture
@@ -265,6 +265,8 @@ All coordinates and lengths are in millimetres. Room and furniture polygons are 
 ├── AGENTS.md
 ├── docker-compose.yml
 ├── pyproject.toml
+├── render.yaml                      # Render Blueprint (web service + Postgres)
+├── requirements-prod.txt
 ├── requirements.txt
 └── requirements-dev.txt
 ```
@@ -299,7 +301,7 @@ Ensure PostgreSQL is running, set the `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRE
 alembic upgrade head
 ```
 
-The application builds the SQLAlchemy URL from those environment variables. Credentials are never stored in code. The Docker Compose service passes the same variables to the API container with `POSTGRES_HOST=db`.
+The application builds the SQLAlchemy URL from those environment variables, or parses `DATABASE_URL` when it is set (useful on Render and other managed hosts). Credentials are never stored in code. The Docker Compose service passes the same variables to the API container with `POSTGRES_HOST=db`.
 
 Verification commands:
 
@@ -310,7 +312,7 @@ mypy app
 pytest -m "not integration and not live"
 ```
 
-`requirements.txt` contains pinned runtime dependencies. `requirements-dev.txt` adds test, lint, and type-check tooling. Versions were pinned from current PyPI releases at scaffold time; regenerate a lock file before production release.
+`requirements-prod.txt` contains pinned production runtime dependencies. `requirements.txt` includes it for compatibility, and `requirements-dev.txt` adds test, lint, and type-check tooling. Versions were pinned from current PyPI releases at scaffold time; regenerate a lock file before production release.
 
 ## Demonstration
 
@@ -330,6 +332,21 @@ python -m scripts.demo_live_workflow
 ```
 
 ## Deployment (HTTPS)
+
+### Render (managed PostgreSQL + HTTPS endpoint)
+
+The repository includes a Render Blueprint (`render.yaml`), a production Docker runtime, startup migrations via `deploy/render-start.sh`, and a step-by-step runbook with the environment-variable checklist in [`docs/RENDER_DEPLOYMENT.md`](docs/RENDER_DEPLOYMENT.md).
+
+At a high level:
+
+1. Connect the GitHub repository to Render and create a Blueprint from `render.yaml`.
+2. Provide `API_KEY` and `GROQ_API_KEY` when Render prompts for the `sync: false` secrets.
+3. Render provisions the Docker web service and Render Postgres, injects `DATABASE_URL` from the database connection string, and runs `alembic upgrade head` before starting Uvicorn.
+4. Verify `https://<service-name>.onrender.com/health` and the review API endpoints with the commands in the runbook.
+
+Render terminates TLS and redirects HTTP to HTTPS automatically. Set `APP_ENV=production` (already in `render.yaml`) to disable Swagger/OpenAPI and enforce `ALLOWED_HOSTS` and CORS rules. Keep secrets in the Render dashboard, never in `render.yaml` or the repository.
+
+### Docker Compose (self-hosted)
 
 The deployment skeleton uses Docker Compose with PostgreSQL, the FastAPI container, and Caddy for automatic TLS.
 

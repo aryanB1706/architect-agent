@@ -6,6 +6,7 @@ import logging
 import re
 from collections.abc import Mapping, MutableMapping, Sequence
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 import structlog
 
@@ -60,7 +61,14 @@ def _configured_secret_values() -> tuple[str, ...]:
         settings.api_key,
         settings.postgres_password.get_secret_value(),
     ]
-    return tuple(value for value in candidates if value and len(value) >= 6)
+    if settings.database_url_override:
+        raw_override = settings.database_url_override.get_secret_value()
+        candidates.append(raw_override)
+        override_password = urlsplit(raw_override).password
+        if override_password:
+            candidates.append(unquote(override_password))
+    candidates.extend([settings.database_url, settings.psycopg_dsn])
+    return tuple(dict.fromkeys(value for value in candidates if value and len(value) >= 6))
 
 
 def redact_text(text: str, *, extra_secrets: Sequence[str] = ()) -> str:
